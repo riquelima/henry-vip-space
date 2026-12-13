@@ -345,6 +345,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 /* --------------------------------------------------------------- gallery */
 .hero { padding-top: 8px; }
+.hero-copy .display { white-space: nowrap; font-size: clamp(24px, 7.4vw, 42px); }
 .hero-copy { display: grid; gap: 16px; }
 .hero-actions { display: flex; gap: 10px; margin-top: 4px; }
 .hero-actions .btn { flex: 1; white-space: nowrap; }
