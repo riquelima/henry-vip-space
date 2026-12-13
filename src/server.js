@@ -96,12 +96,19 @@ app.get('/sw.js', (req, res) => {
   res.setHeader('Service-Worker-Allowed', '/');
   res.setHeader('Cache-Control', 'no-cache');
   res.type('application/javascript');
-  try {
-    const source = fs.readFileSync(path.join(config.publicDir, 'sw.js'), 'utf8');
-    res.send(source.replace(/const VERSION = '[^']*';/, `const VERSION = '${swVersion()}';`));
-  } catch {
-    res.sendFile(path.join(config.publicDir, 'sw.js'));
+  // Template fora do public/: na Vercel, arquivo estático em public/ venceria a rota.
+  const candidates = [
+    path.join(__dirname, 'sw.template.js'),
+    path.join(config.publicDir, 'sw.js'),
+  ];
+  for (const file of candidates) {
+    try {
+      const source = fs.readFileSync(file, 'utf8');
+      res.send(source.replace(/const VERSION = '[^']*';/, `const VERSION = '${swVersion()}';`));
+      return;
+    } catch {}
   }
+  res.status(404).end();
 });
 
 const pages = {

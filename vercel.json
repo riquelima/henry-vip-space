@@ -4,7 +4,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 60,
-      "includeFiles": "public/**"
+      "includeFiles": "public/**,src/sw.template.js"
     }
   }
 }
