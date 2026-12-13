@@ -761,6 +761,40 @@
     $$('.bottom-nav .nav-item').forEach((el) => {
       if (el.dataset.nav === active) el.classList.add('active');
     });
+    // Troca de aba com rolagem 3D: ícone gira 360°, conteúdo vira pra cima e
+    // a próxima tela entra rolando. A sessão de quem logou atravessa tudo —
+    // a navegação é na mesma origem, sem sair da conta.
+    let leaving = false;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $$('.bottom-nav .nav-item').forEach((el) => {
+      el.addEventListener('click', (event) => {
+        const href = el.getAttribute('href');
+        if (!href || href.startsWith('http') || href.startsWith('#')) return;
+        el.classList.remove('rolling');
+        void el.offsetWidth;
+        el.classList.add('rolling');
+        if (reducedMotion || leaving) return;
+        let target;
+        try {
+          target = new URL(href, location.origin);
+        } catch {
+          return;
+        }
+        if (target.origin !== location.origin) return;
+        if (target.pathname === location.pathname) {
+          event.preventDefault();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        event.preventDefault();
+        leaving = true;
+        const page = $('.page');
+        if (page) page.classList.add('page-leave');
+        setTimeout(() => {
+          location.href = href;
+        }, 275);
+      });
+    });
     const logoutBtn = $('[data-logout]');
     if (logoutBtn) logoutBtn.addEventListener('click', logout);
     me().then((data) => {
