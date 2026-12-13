@@ -150,7 +150,9 @@ router.post('/pix/webhook', async (req, res) => {
   ).toLowerCase();
   const paid = ['paid', 'pago', 'concluida', 'concluída', 'completed', 'received', 'aprovado'].includes(rawStatus);
 
-  if (!txid) return res.status(400).json({ error: 'txid ausente.' });
+  // Ping de validação da Efí no registro da URL (sem txid): responde 200 pro
+  // registro ser aceito. O segredo já foi validado acima; nada é processado.
+  if (!txid) return res.json({ ok: true, ignored: true });
   const payment = await pix.getPaymentByTxidAsync(String(txid));
   if (!payment) return res.status(404).json({ error: 'Cobrança não encontrada.' });
 
