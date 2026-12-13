@@ -1020,6 +1020,29 @@ body:has(.bottom-nav) .update-banner { bottom: calc(var(--nav-h) + 122px + var(-
 }
 .viewer-note { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 10px; color: rgba(255, 255, 255, 0.32); z-index: 3; pointer-events: none; }
 
+/* barra de reprodução própria do viewer */
+.viewer-controls {
+  position: absolute; left: 12px; right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 4;
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 14px;
+  background: rgba(10, 8, 16, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.viewer-controls button {
+  width: 34px; height: 34px; flex: none; border-radius: 50%;
+  display: grid; place-items: center;
+  background: transparent; border: 0; color: #ffffff; font-size: 14px;
+}
+.viewer-controls button.vc-play { background: var(--gold); color: #140b1e; }
+.viewer-controls input[type="range"] { flex: 1; min-width: 0; height: 28px; accent-color: var(--gold); }
+.viewer-controls .vc-time {
+  flex: none; font-family: var(--mono); font-size: 10px;
+  color: rgba(255, 255, 255, 0.72); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
 /* ------------------------------------------------------------------ chat */
 .chat-page { display: flex; flex-direction: column; height: 100dvh; padding: calc(69px + env(safe-area-inset-top, 0px)) 0 calc(var(--nav-h) + var(--safe-bottom)); overflow: hidden; }
 .chat-head {

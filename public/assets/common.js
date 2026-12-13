@@ -178,7 +178,7 @@
         <div class="row" style="min-width:0">
           <span class="viewer-title"></span>
         </div>
-        <button class="icon-btn" data-viewer-close aria-label="Fechar">${icon('close')}</button>
+        <button class="icon-btn" data-viewer-close aria-label="Voltar">${icon('arrowLeft')}</button>
       </div>
       <div class="viewer-stage"></div>
       <div class="watermark"></div>
@@ -242,7 +242,7 @@
       if (item.type === 'video') {
         stage.innerHTML = '';
         const video = document.createElement('video');
-        video.controls = true;
+        video.controls = false;
         video.playsInline = true;
         video.setAttribute('playsinline', '');
         video.setAttribute('controlsList', 'nodownload noplaybackrate noremoteplayback');
@@ -252,6 +252,55 @@
         video.src = token.url;
         stage.appendChild(video);
         video.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        // Barra de reprodução própria (adiantar, voltar e progresso).
+        const fmt = (value) => {
+          const s = Math.max(0, Math.round(Number(value) || 0));
+          return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        };
+        const bar = document.createElement('div');
+        bar.className = 'viewer-controls';
+        bar.innerHTML = `
+          <button type="button" data-vc-back aria-label="Voltar 10 segundos"><i class="fa-solid fa-backward-step" aria-hidden="true"></i></button>
+          <button type="button" class="vc-play" data-vc-play aria-label="Reproduzir"><i class="fa-solid fa-play" aria-hidden="true"></i></button>
+          <button type="button" data-vc-fwd aria-label="Adiantar 10 segundos"><i class="fa-solid fa-forward-step" aria-hidden="true"></i></button>
+          <input type="range" min="0" max="1000" step="1" value="0" aria-label="Progresso do vídeo">
+          <span class="vc-time">0:00 / 0:00</span>`;
+        stage.appendChild(bar);
+        const range = bar.querySelector('input');
+        const timeEl = bar.querySelector('.vc-time');
+        const playBtn = bar.querySelector('[data-vc-play]');
+        const paint = () => {
+          const duration = video.duration || 0;
+          range.value = String(duration ? Math.round((video.currentTime / duration) * 1000) : 0);
+          timeEl.textContent = `${fmt(video.currentTime)} / ${fmt(duration)}`;
+        };
+        const paintPlay = () => {
+          playBtn.innerHTML = `<i class="fa-solid fa-${video.paused ? 'play' : 'pause'}" aria-hidden="true"></i>`;
+          playBtn.setAttribute('aria-label', video.paused ? 'Reproduzir' : 'Pausar');
+        };
+        video.addEventListener('timeupdate', paint);
+        video.addEventListener('loadedmetadata', paint);
+        video.addEventListener('play', paintPlay);
+        video.addEventListener('pause', paintPlay);
+        range.addEventListener('input', () => {
+          if (video.duration) video.currentTime = (Number(range.value) / 1000) * video.duration;
+        });
+        playBtn.addEventListener('click', () => {
+          if (video.paused) video.play().catch(() => {});
+          else video.pause();
+        });
+        bar.querySelector('[data-vc-back]').addEventListener('click', () => {
+          video.currentTime = Math.max(0, video.currentTime - 10);
+        });
+        bar.querySelector('[data-vc-fwd]').addEventListener('click', () => {
+          video.currentTime = Math.min(video.duration || 1e9, video.currentTime + 10);
+        });
+        video.addEventListener('click', () => {
+          if (video.paused) video.play().catch(() => {});
+          else video.pause();
+        });
+        paintPlay();
         video.play().catch(() => {});
       } else {
         stage.innerHTML = '';
@@ -664,6 +713,9 @@
     };
     window.addEventListener('blur', onBlur);
     window.addEventListener('focus', hide);
+    window.addEventListener('pagehide', show);
+    document.addEventListener('freeze', show);
+    document.addEventListener('resume', hide);
     document.addEventListener('visibilitychange', () => (document.hidden ? show() : hide()));
     document.addEventListener(
       'keydown',
