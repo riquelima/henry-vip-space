@@ -653,7 +653,16 @@
       clearTimeout(shieldHideTimer);
       shieldHideTimer = setTimeout(() => captureShieldEl.classList.remove('on'), 700);
     };
-    window.addEventListener('blur', show);
+    // blur também dispara quando o foco vai para uma aba embutida (iframe):
+    // nesse caso não é captura de tela, então não cobre o conteúdo.
+    const onBlur = () => {
+      setTimeout(() => {
+        const focused = document.activeElement;
+        if (focused && focused.tagName === 'IFRAME') return;
+        show();
+      }, 150);
+    };
+    window.addEventListener('blur', onBlur);
     window.addEventListener('focus', hide);
     document.addEventListener('visibilitychange', () => (document.hidden ? show() : hide()));
     document.addEventListener(
