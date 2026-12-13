@@ -1,7 +1,7 @@
 /* área VIP */
 (() => {
   'use strict';
-  const { $, $$, icon, api, money, dateBR, escapeHtml, toast, me, requireUser, initNav, openViewer, protectMedia, enablePush } = HV;
+  const { $, $$, icon, api, money, dateBR, escapeHtml, planDurationLabel, toast, me, requireUser, initNav, openViewer, protectMedia, enablePush } = HV;
 
   protectMedia();
   initNav('vip');
@@ -118,9 +118,9 @@
           <span class="radio"></span>
           <span class="plan-body">
             <span class="plan-name">${escapeHtml(p.name)}</span>
-            <span class="plan-desc">${escapeHtml(p.description || `${p.days} dias de acesso`)}</span>
+            <span class="plan-desc">${escapeHtml(p.description || `${planDurationLabel(p)} de acesso`)}</span>
           </span>
-          <span class="plan-price"><strong>${money(p.priceCents)}</strong><span>${p.days} dias</span></span>
+          <span class="plan-price"><strong>${money(p.priceCents)}</strong><span>${planDurationLabel(p)}</span></span>
         </div>`,
       )
       .join('');

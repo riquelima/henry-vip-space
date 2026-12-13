@@ -1,7 +1,7 @@
 /* assinar — checkout público: paga o Pix, conta criada ao identificar */
 (() => {
   'use strict';
-  const { $, $$, icon, api, money, escapeHtml, toast } = HV;
+  const { $, $$, icon, api, money, escapeHtml, planDurationLabel, toast } = HV;
 
   for (const el of $$('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
   const pixNote = $('[data-icon-pix]');
@@ -42,9 +42,9 @@
           <span class="radio"></span>
           <span class="plan-body">
             <span class="plan-name">${escapeHtml(p.name)}</span>
-            <span class="plan-desc">${escapeHtml(p.description || `${p.days} dias de acesso`)}</span>
+            <span class="plan-desc">${escapeHtml(p.description || `${planDurationLabel(p)} de acesso`)}</span>
           </span>
-          <span class="plan-price"><strong>${money(p.priceCents)}</strong><span>${p.days} dias</span></span>
+          <span class="plan-price"><strong>${money(p.priceCents)}</strong><span>${planDurationLabel(p)}</span></span>
         </div>`,
       )
       .join('');

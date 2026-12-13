@@ -1,7 +1,7 @@
 /* checkout Pix — público: pagou → conta criada → abre o /vip */
 (() => {
   'use strict';
-  const { $, api, money, toast } = HV;
+  const { $, api, money, planDurationLabel, toast } = HV;
 
   const txid = new URLSearchParams(location.search).get('txid') || '';
   let timer = null;
@@ -57,7 +57,7 @@
   function render(data) {
     payment = data.payment;
     $('#planName').textContent = payment.plan
-      ? `· ${payment.plan.name} (${payment.plan.days} dias)`
+      ? `· ${payment.plan.name} (${planDurationLabel(payment.plan)})`
       : 'Acesso VIP';
     $('#planPrice').textContent = money(payment.amountCents);
     $('#pixCode').textContent = payment.pixPayload || '';

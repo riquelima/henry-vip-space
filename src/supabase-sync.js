@@ -84,6 +84,7 @@ const planRow = (p) =>
     description: p.description || null,
     price_cents: p.price_cents,
     days: p.days,
+    hours: p.hours || 0,
     badge: p.badge || null,
     active: p.active,
     sort: p.sort,
@@ -310,9 +311,9 @@ async function restoreSession(token) {
 
     for (const p of plans || []) {
       run(
-        `INSERT OR IGNORE INTO plans (id, name, description, price_cents, days, badge, active, sort)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        p.id, p.name, p.description, p.price_cents, p.days, p.badge, p.active, p.sort,
+        `INSERT OR IGNORE INTO plans (id, name, description, price_cents, days, hours, badge, active, sort)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        p.id, p.name, p.description, p.price_cents, p.days, p.hours || 0, p.badge, p.active, p.sort,
       );
     }
     for (const sub of subs || []) {
@@ -354,9 +355,9 @@ async function pullPublic() {
     ]);
     for (const p of plans || []) {
       run(
-        `INSERT OR IGNORE INTO plans (id, name, description, price_cents, days, badge, active, sort)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        p.id, p.name, p.description, p.price_cents, p.days, p.badge, p.active, p.sort,
+        `INSERT OR IGNORE INTO plans (id, name, description, price_cents, days, hours, badge, active, sort)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        p.id, p.name, p.description, p.price_cents, p.days, p.hours || 0, p.badge, p.active, p.sort,
       );
     }
     for (const m of media || []) {

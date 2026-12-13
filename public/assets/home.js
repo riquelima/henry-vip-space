@@ -1,7 +1,7 @@
 /* home */
 (() => {
   'use strict';
-  const { $, $$, icon, api, money, escapeHtml, initAgeGate, me } = HV;
+  const { $, $$, icon, api, money, escapeHtml, planDurationLabel, initAgeGate, me } = HV;
 
   initAgeGate();
 
@@ -284,7 +284,6 @@
       return;
     }
     wrap.innerHTML = plans
-      .slice(0, 3)
       .map(
         (p, i) => `
         <a class="plan ${i === 1 ? 'selected' : ''}" href="/assinar?plan=${encodeURIComponent(p.id)}">
@@ -292,7 +291,7 @@
           <span class="radio"></span>
           <span class="plan-body">
             <span class="plan-name">${escapeHtml(p.name)}</span>
-            <span class="plan-desc">${p.days} dias de acesso total</span>
+            <span class="plan-desc">${planDurationLabel(p)} de acesso total</span>
           </span>
           <span class="plan-price"><strong>${money(p.priceCents)}</strong><span>à vista no Pix</span></span>
         </a>`,

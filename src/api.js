@@ -56,7 +56,7 @@ function subscriptionSummary(userId) {
     status: sub.status,
     startedAt: sub.started_at,
     expiresAt: sub.expires_at,
-    plan: plan ? { id: plan.id, name: plan.name, days: plan.days } : null,
+    plan: plan ? { id: plan.id, name: plan.name, days: plan.days, hours: plan.hours || 0 } : null,
   };
 }
 
@@ -72,7 +72,7 @@ function lastSubscriptionSummary(userId) {
     status: sub.status,
     startedAt: sub.started_at,
     expiresAt: sub.expires_at,
-    plan: plan ? { id: plan.id, name: plan.name, days: plan.days } : null,
+    plan: plan ? { id: plan.id, name: plan.name, days: plan.days, hours: plan.hours || 0 } : null,
     expired: new Date(sub.expires_at).getTime() <= Date.now(),
   };
 }
@@ -96,6 +96,7 @@ router.get('/plans', (req, res) => {
       description: p.description,
       priceCents: p.price_cents,
       days: p.days,
+      hours: p.hours || 0,
       badge: p.badge,
     })),
   });
@@ -350,7 +351,7 @@ router.post('/checkout', async (req, res) => {
         provider: payment.provider,
         pixPayload: payment.payload,
         expiresAt: payment.expiresAt,
-        plan: { id: plan.id, name: plan.name, days: plan.days },
+        plan: { id: plan.id, name: plan.name, days: plan.days, hours: plan.hours || 0 },
       },
       qr: payment.qr,
     });

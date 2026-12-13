@@ -83,6 +83,15 @@
   };
   const timeBR = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
+  const planDurationLabel = (plan) => {
+    if (!plan) return '';
+    const days = Number(plan.days || 0);
+    const hours = Number(plan.hours || 0);
+    if (hours > 0 && days === 0) return `${hours}h`;
+    if (hours > 0) return `${days}d + ${hours}h`;
+    return `${days} ${days === 1 ? 'dia' : 'dias'}`;
+  };
+
   function toast(message, type = '') {
     let wrap = $('.toast-wrap');
     if (!wrap) {
@@ -759,7 +768,7 @@
   }
 
   window.HV = {
-    $, $$, icon, ICONS, escapeHtml, api, money, dateBR, timeBR, toast,
+    $, $$, icon, ICONS, escapeHtml, api, money, dateBR, timeBR, planDurationLabel, toast,
     me, requireUser, initial, initAgeGate, openViewer, closeViewer, protectMedia,
     enablePush, logout, initNav, playerNote,
     initInstallBanner, showInstallBanner, installApp, isStandalone, isIOS,

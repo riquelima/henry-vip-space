@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS plans (
   description TEXT,
   price_cents INTEGER NOT NULL,
   days INTEGER NOT NULL,
+  hours INTEGER NOT NULL DEFAULT 0,
   badge TEXT,
   active INTEGER NOT NULL DEFAULT 1,
   sort INTEGER NOT NULL DEFAULT 0
@@ -179,6 +180,14 @@ CREATE INDEX IF NOT EXISTS idx_media_visibility ON media(visibility, created_at)
   }
 }
 
+// plans.hours: planos curtos (ex.: VIP Fap Rápido, 6h) somam horas aos dias.
+{
+  const cols = db.prepare('PRAGMA table_info(plans)').all();
+  if (!cols.some((c) => c.name === 'hours')) {
+    db.exec('ALTER TABLE plans ADD COLUMN hours INTEGER NOT NULL DEFAULT 0');
+  }
+}
+
 const nowIso = () => new Date().toISOString();
 const uid = (prefix = '') => prefix + crypto.randomUUID();
 
@@ -238,6 +247,14 @@ if (!get('SELECT id FROM plans LIMIT 1')) {
       ...p,
     );
   }
+}
+
+// Plano baratinho de 6 horas (primeiro da lista, o mais barato).
+if (!get('SELECT id FROM plans WHERE id = ?', 'plan_fap')) {
+  run(
+    'INSERT INTO plans (id, name, description, price_cents, days, hours, badge, active, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'plan_fap', 'VIP Fap Rápido', '6 horas de acesso total, sem compromisso.', 990, 0, 6, 'Mais barato', 1, 0,
+  );
 }
 
 // ---------------------------------------------------------- default settings

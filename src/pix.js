@@ -192,6 +192,7 @@ function confirmPayment(paymentId, source = 'admin', payer = {}) {
 
   const plan = get('SELECT * FROM plans WHERE id = ?', payment.plan_id);
   const days = plan ? plan.days : 30;
+  const hours = plan ? Number(plan.hours || 0) : 0;
 
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -219,7 +220,7 @@ function confirmPayment(paymentId, source = 'admin', payer = {}) {
       nowIso(),
     );
     const base = current ? new Date(current.expires_at) : new Date();
-    const expires = new Date(base.getTime() + days * 86400_000);
+    const expires = new Date(base.getTime() + days * 86400_000 + hours * 3600_000);
     const subId = uid('sub_');
 
     run(
@@ -305,7 +306,7 @@ function paymentSummary(payment) {
     createdAt: payment.created_at,
     expiresAt: payment.expires_at,
     paidAt: payment.paid_at,
-    plan: plan ? { id: plan.id, name: plan.name, days: plan.days } : null,
+    plan: plan ? { id: plan.id, name: plan.name, days: plan.days, hours: plan.hours || 0 } : null,
   };
 }
 

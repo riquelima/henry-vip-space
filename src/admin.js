@@ -214,6 +214,7 @@ router.get('/admin/plans', (req, res) => {
       description: p.description,
       priceCents: p.price_cents,
       days: p.days,
+      hours: p.hours || 0,
       badge: p.badge,
       active: Boolean(p.active),
       sort: p.sort,
@@ -228,14 +229,16 @@ router.patch('/admin/plans/:id', (req, res) => {
   const name = b.name !== undefined ? String(b.name).trim().slice(0, 60) : plan.name;
   const description = b.description !== undefined ? String(b.description).slice(0, 240) : plan.description;
   const priceCents = b.priceCents !== undefined ? Math.max(100, Math.round(Number(b.priceCents))) : plan.price_cents;
-  const days = b.days !== undefined ? Math.max(1, Math.round(Number(b.days))) : plan.days;
+  const days = b.days !== undefined ? Math.max(0, Math.round(Number(b.days))) : plan.days;
+  const hours = b.hours !== undefined ? Math.max(0, Math.round(Number(b.hours))) : (plan.hours || 0);
   const badge = b.badge !== undefined ? String(b.badge).slice(0, 30) || null : plan.badge;
   const active = b.active !== undefined ? (b.active ? 1 : 0) : plan.active;
   const sort = b.sort !== undefined ? Math.round(Number(b.sort)) : plan.sort;
   if (!name) return res.status(400).json({ error: 'Nome inválido.' });
+  if (!days && !hours) return res.status(400).json({ error: 'Informa a duração: dias ou horas.' });
   run(
-    'UPDATE plans SET name = ?, description = ?, price_cents = ?, days = ?, badge = ?, active = ?, sort = ? WHERE id = ?',
-    name, description, priceCents, days, badge, active, sort, plan.id,
+    'UPDATE plans SET name = ?, description = ?, price_cents = ?, days = ?, hours = ?, badge = ?, active = ?, sort = ? WHERE id = ?',
+    name, description, priceCents, days, hours, badge, active, sort, plan.id,
   );
   sync.syncPlan(plan.id).catch(() => {});
   res.json({ ok: true });

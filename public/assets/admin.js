@@ -587,6 +587,7 @@
               <input class="input" data-p-name value="${escapeHtml(p.name)}" placeholder="Nome" style="min-height:44px">
               <input class="input" data-p-price value="${(p.priceCents / 100).toFixed(2)}" inputmode="decimal" placeholder="Preço (R$)" style="min-height:44px">
               <input class="input" data-p-days value="${p.days}" inputmode="numeric" placeholder="Dias" style="min-height:44px">
+              <input class="input" data-p-hours value="${p.hours || 0}" inputmode="numeric" placeholder="Horas (0)" style="min-height:44px">
               <input class="input" data-p-badge value="${escapeHtml(p.badge || '')}" placeholder="Selo (opcional)" style="min-height:44px">
               <button class="btn xs ghost" data-p-save="${p.id}">Salvar plano</button>
             </div>
@@ -603,6 +604,7 @@
                 name: $('[data-p-name]', card).value,
                 priceCents: Math.round(Number($('[data-p-price]', card).value.replace(',', '.')) * 100),
                 days: Number($('[data-p-days]', card).value),
+                hours: Number($('[data-p-hours]', card).value || 0),
                 badge: $('[data-p-badge]', card).value || null,
                 active: $('[data-p-active]', card).checked,
               },
