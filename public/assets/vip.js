@@ -5,6 +5,22 @@
 
   protectMedia();
   initNav('vip');
+
+  // Banner de boas-vindas: fecha no X (sobe) e não volta nesta sessão.
+  (() => {
+    const hero = document.querySelector('.vip-hero');
+    const closeBtn = document.querySelector('#vipHeroClose');
+    if (!hero || !closeBtn) return;
+    const KEY = 'hv_vip_welcome_closed';
+    try {
+      if (sessionStorage.getItem(KEY) === '1') hero.style.display = 'none';
+    } catch {}
+    closeBtn.addEventListener('click', () => {
+      try { sessionStorage.setItem(KEY, '1'); } catch {}
+      hero.classList.add('closing');
+      setTimeout(() => { hero.style.display = 'none'; }, 260);
+    });
+  })();
   for (const el of $$('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
 
   let account = null;
