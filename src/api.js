@@ -21,9 +21,7 @@ const {
   canAccess,
   posterUrl,
   fileUrl,
-  sendMediaFile,
-  resolveMediaFile,
-  resolvePosterFile,
+  sendStoredMedia,
 } = require('./media');
 const pix = require('./pix');
 const push = require('./push');
@@ -255,7 +253,7 @@ router.get('/media/:id/token', (req, res) => {
   res.json({ url: fileUrl(media, userId), expiresIn: 3600, type: media.type });
 });
 
-router.get('/media/:id/poster', (req, res) => {
+router.get('/media/:id/poster', async (req, res) => {
   const payload = verify(req.query.t);
   if (!payload || payload.s !== 'poster') return bad(res, 'Link inválido.', 403);
   const media = get('SELECT * FROM media WHERE id = ?', payload.m);
@@ -265,15 +263,10 @@ router.get('/media/:id/poster', (req, res) => {
       return bad(res, 'Acesso restrito.', 403);
     }
   }
-  const file =
-    media.type === 'photo'
-      ? resolveMediaFile(media)
-      : resolvePosterFile(media);
-  if (!file) return bad(res, 'Capa não encontrada.', 404);
-  sendMediaFile(req, res, file, media.type === 'photo' ? media.mime : 'image/jpeg');
+  return sendStoredMedia(req, res, media, 'poster');
 });
 
-router.get('/media/:id/file', (req, res) => {
+router.get('/media/:id/file', async (req, res) => {
   const payload = verify(req.query.t);
   if (!payload || payload.s !== 'file') return bad(res, 'Link inválido.', 403);
   const media = get('SELECT * FROM media WHERE id = ? AND status = ?', payload.m, 'ready');
@@ -285,9 +278,6 @@ router.get('/media/:id/file', (req, res) => {
     }
   }
 
-  const file = resolveMediaFile(media);
-  if (!file) return bad(res, 'Arquivo não encontrado.', 404);
-
   if (req.user && !req.headers.range) {
     run(
       'INSERT INTO media_views (media_id, user_id, created_at) VALUES (?, ?, ?)',
@@ -296,7 +286,7 @@ router.get('/media/:id/file', (req, res) => {
       nowIso(),
     );
   }
-  sendMediaFile(req, res, file, media.mime);
+  return sendStoredMedia(req, res, media, 'file');
 });
 
 // --------------------------------------------------------------- payments

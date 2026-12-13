@@ -22,6 +22,7 @@ const {
 } = require('./media');
 const pix = require('./pix');
 const sync = require('./supabase-sync');
+const storage = require('./storage');
 const efi = require('./efi');
 const push = require('./push');
 const chat = require('./chat');
@@ -341,6 +342,8 @@ router.post(
     const tmpFiles = [file, poster].filter(Boolean);
     let finalName = null;
     let posterName = null;
+    let finalLocal = null;
+    let posterLocal = null;
     try {
       if (!file) return res.status(400).json({ error: 'Envie um arquivo.' });
       const title = String(req.body?.title || '').trim().slice(0, 120);
@@ -356,6 +359,8 @@ router.post(
       const info = await probe(file.path);
       let finalMime;
 
+      // Processa em arquivo temporário local; no fim, storage.saveFile envia
+      // pro R2 (se configurado) ou move pro storage/ local.
       if (isVideo) {
         const keepAsIs =
           file.mimetype === 'video/mp4' || file.mimetype === 'video/webm' ||
@@ -364,39 +369,52 @@ router.post(
           const isWebm = file.mimetype === 'video/webm' || ext === '.webm';
           const videoExt = isWebm ? '.webm' : '.mp4';
           finalName = id + videoExt;
-          fs.renameSync(file.path, path.join(config.mediaDir, finalName));
+          finalLocal = path.join(config.tmpDir, finalName);
+          fs.renameSync(file.path, finalLocal);
           finalMime = isWebm ? 'video/webm' : 'video/mp4';
         } else {
           finalName = id + '.mp4';
-          await transcodeToMp4(file.path, path.join(config.mediaDir, finalName));
+          finalLocal = path.join(config.tmpDir, finalName);
+          await transcodeToMp4(file.path, finalLocal);
           finalMime = 'video/mp4';
         }
       } else {
         const imageExt = ext || '.' + (mime.extension(file.mimetype) || 'jpg');
         const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'].includes(imageExt) ? imageExt : '.jpg';
         finalName = id + safeExt;
-        fs.renameSync(file.path, path.join(config.mediaDir, finalName));
+        finalLocal = path.join(config.tmpDir, finalName);
+        fs.renameSync(file.path, finalLocal);
         finalMime = file.mimetype;
       }
-      tmpFiles.forEach((f) => {
-        try { if (fs.existsSync(f.path)) fs.unlinkSync(f.path); } catch {}
-      });
 
-      const finalPath = path.join(config.mediaDir, finalName);
-      const stat = fs.statSync(finalPath);
-      const finalInfo = isVideo ? await probe(finalPath) : info;
+      const stat = fs.statSync(finalLocal);
+      const finalInfo = isVideo ? await probe(finalLocal) : info;
 
       if (isVideo) {
         if (poster) {
           const pExt = path.extname(poster.originalname || '').toLowerCase();
           const safe = ['.jpg', '.jpeg', '.png', '.webp'].includes(pExt) ? pExt : '.jpg';
           posterName = id + safe;
-          fs.renameSync(poster.path, path.join(config.posterDir, posterName));
+          posterLocal = path.join(config.tmpDir, posterName);
+          fs.renameSync(poster.path, posterLocal);
         } else {
           posterName = id + '.jpg';
-          const ok = await extractPoster(finalPath, path.join(config.posterDir, posterName));
-          if (!ok) posterName = null;
+          posterLocal = path.join(config.tmpDir, posterName);
+          const ok = await extractPoster(finalLocal, posterLocal);
+          if (!ok) {
+            posterName = null;
+            posterLocal = null;
+          }
         }
+      }
+
+      tmpFiles.forEach((f) => {
+        try { if (fs.existsSync(f.path)) fs.unlinkSync(f.path); } catch {}
+      });
+
+      await storage.saveFile(`media/${finalName}`, finalLocal, finalMime);
+      if (isVideo && posterName && posterLocal) {
+        await storage.saveFile(`posters/${posterName}`, posterLocal, 'image/jpeg');
       }
 
       run(
@@ -406,8 +424,8 @@ router.post(
         isVideo ? 'video' : 'photo',
         title,
         description || null,
-        finalName,
-        posterName,
+        `media/${finalName}`,
+        posterName ? `posters/${posterName}` : null,
         finalMime,
         stat.size,
         Number(finalInfo.duration || 0),
@@ -432,11 +450,11 @@ router.post(
       res.status(201).json({ ok: true, id });
     } catch (error) {
       cleanup(tmpFiles);
-      if (finalName) {
-        try { fs.unlinkSync(path.join(config.mediaDir, finalName)); } catch {}
+      if (finalLocal) {
+        try { if (fs.existsSync(finalLocal)) fs.unlinkSync(finalLocal); } catch {}
       }
-      if (posterName) {
-        try { fs.unlinkSync(path.join(config.posterDir, posterName)); } catch {}
+      if (posterLocal) {
+        try { if (fs.existsSync(posterLocal)) fs.unlinkSync(posterLocal); } catch {}
       }
       res.status(400).json({ error: error.message || 'Falha no upload.' });
     }
@@ -459,13 +477,10 @@ router.patch('/admin/media/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-router.delete('/admin/media/:id', (req, res) => {
+router.delete('/admin/media/:id', async (req, res) => {
   const media = get('SELECT * FROM media WHERE id = ?', req.params.id);
   if (!media) return res.status(404).json({ error: 'Conteúdo não encontrado.' });
-  try { fs.unlinkSync(path.join(config.mediaDir, media.file_path)); } catch {}
-  if (media.poster_path) {
-    try { fs.unlinkSync(path.join(config.posterDir, media.poster_path)); } catch {}
-  }
+  await storage.deleteForMedia(media).catch(() => {});
   run('DELETE FROM media_views WHERE media_id = ?', media.id);
   run('DELETE FROM media WHERE id = ?', media.id);
   sync.deleteMedia(media.id).catch(() => {});

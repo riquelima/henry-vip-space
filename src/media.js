@@ -7,6 +7,7 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const mime = require('mime-types');
 const config = require('./config');
+const storage = require('./storage');
 const { get } = require('./db');
 const { isVip } = require('./auth');
 
@@ -133,6 +134,46 @@ function resolvePosterFile(media) {
   return file;
 }
 
+// Serve o arquivo/poster do storage configurado (R2 ou disco local),
+// mantendo os mesmos headers de proteção do sendMediaFile.
+async function sendStoredMedia(req, res, media, kind) {
+  const isPoster = kind === 'poster';
+  const usePoster = isPoster && media.type !== 'photo';
+  const key = usePoster ? storage.posterKey(media) : storage.mediaKey(media);
+  const mimeType = usePoster ? 'image/jpeg' : media.mime;
+
+  if (storage.isR2Configured()) {
+    let opened;
+    try {
+      opened = await storage.openObject(key, req.headers.range);
+    } catch (error) {
+      if (error && (error.name === 'NoSuchKey' || error.$metadata?.httpStatusCode === 404)) {
+        return res.status(404).json({ error: 'Arquivo não encontrado.' });
+      }
+      console.error('[r2] falha ao ler objeto:', error?.message || error);
+      return res.status(502).json({ error: 'Falha ao carregar o conteúdo.' });
+    }
+    if (!opened) return res.status(404).json({ error: 'Arquivo não encontrado.' });
+    res.setHeader('Content-Type', opened.contentType || mimeType || mime.lookup(key) || 'application/octet-stream');
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    if (opened.contentRange) res.setHeader('Content-Range', opened.contentRange);
+    if (opened.contentLength != null) res.setHeader('Content-Length', opened.contentLength);
+    res.status(opened.statusCode || 200);
+    if (req.method === 'HEAD') return res.end();
+    opened.stream.on('error', () => res.destroy());
+    return opened.stream.pipe(res);
+  }
+
+  const localPath = storage.localPathForKey(key, usePoster ? 'poster' : 'media');
+  if (!localPath) return res.status(404).json({ error: 'Arquivo não encontrado.' });
+  return sendMediaFile(req, res, localPath, mimeType);
+}
+
 // ------------------------------------------------------------------ ffmpeg
 async function probe(filePath) {
   try {
@@ -187,6 +228,7 @@ module.exports = {
   posterUrl,
   fileUrl,
   sendMediaFile,
+  sendStoredMedia,
   resolveMediaFile,
   resolvePosterFile,
   probe,
