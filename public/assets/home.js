@@ -89,7 +89,8 @@
       return;
     }
     const img = document.createElement('img');
-    img.src = item.posterUrl || '';
+    img.src = item.posterUrl || '/icons/icon-192.png';
+    img.onerror = () => { img.onerror = null; img.src = '/icons/icon-192.png'; };
     img.alt = '';
     img.loading = 'lazy';
     img.draggable = false;

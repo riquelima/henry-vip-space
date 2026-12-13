@@ -45,7 +45,7 @@ function mediaCard(row, userId) {
     duration: row.duration,
     visibility: row.visibility,
     createdAt: row.created_at,
-    posterUrl: posterUrl(row, userId),
+    posterUrl: row.poster_path ? posterUrl(row, userId) : '/icons/icon-192.png',
     locked: row.visibility === 'vip',
     previewUrl: row.preview_path ? previewUrl(row, userId) : null,
     blurUrl: row.blur_path ? blurUrl(row, userId) : null,

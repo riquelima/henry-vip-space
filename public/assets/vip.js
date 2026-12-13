@@ -206,7 +206,7 @@
         .map(
           (item) => `
           <button class="media-card" data-media="${escapeHtml(item.id)}" type="button" aria-label="${escapeHtml(item.title)}">
-            <img src="${escapeHtml(item.posterUrl)}" alt="" loading="lazy" draggable="false">
+            <img src="${escapeHtml(item.posterUrl)}" alt="" loading="lazy" draggable="false" onerror="this.onerror=null;this.src='/icons/icon-192.png'">
             <span class="mc-shade"></span>
             <span class="fav-btn${favoriteIds.has(item.id) ? ' on' : ''}" data-fav="${escapeHtml(item.id)}" role="button" aria-label="Favoritar"><i class="fa-${favoriteIds.has(item.id) ? 'solid' : 'regular'} fa-heart" aria-hidden="true"></i></span>
             <span class="mc-badge badge ${item.type === 'video' ? 'mc-video' : 'mc-photo'}">${icon(item.type === 'video' ? 'play' : 'photo')} ${item.type === 'video' ? `Vídeo · ${fmtDuration(item.duration)}` : 'Foto'}</span>
@@ -286,7 +286,7 @@
       .map(
         (item) => `
         <button class="media-card" data-favmedia="${escapeHtml(item.id)}" type="button" aria-label="${escapeHtml(item.title)}">
-          <img src="${escapeHtml(item.posterUrl)}" alt="" loading="lazy" draggable="false">
+          <img src="${escapeHtml(item.posterUrl)}" alt="" loading="lazy" draggable="false" onerror="this.onerror=null;this.src='/icons/icon-192.png'">
           <span class="mc-shade"></span>
           <span class="fav-btn on" data-fav="${escapeHtml(item.id)}" role="button" aria-label="Desfavoritar">${heartIcon(true)}</span>
           <span class="mc-title">${escapeHtml(item.title)}</span>

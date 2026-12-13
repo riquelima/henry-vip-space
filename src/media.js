@@ -55,7 +55,8 @@ function canAccess(user, media) {
 }
 
 function posterUrl(media, userId) {
-  const token = makeToken(media.id, userId, 'poster', 3600);
+  // 7 dias: a capa não expira no meio de uma sessão longa (o vídeo continua 1h).
+  const token = makeToken(media.id, userId, 'poster', 7 * 86400);
   return `/api/media/${media.id}/poster?t=${encodeURIComponent(token)}`;
 }
 
