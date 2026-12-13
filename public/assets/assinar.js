@@ -12,6 +12,19 @@
   let plans = [];
   let selected = params.get('plan') || '';
 
+  function badgeClass(badge) {
+    if (/escolhido/i.test(badge || '')) return 'badge-gold';
+    if (/valor/i.test(badge || '')) return 'badge-pink';
+    return '';
+  }
+
+  function setCheckoutLabel() {
+    const btn = $('#checkoutBtn');
+    const plan = plans.find((p) => p.id === selected);
+    btn.disabled = false;
+    btn.innerHTML = `${icon('pix')} Gerar Pix${plan ? ` · ${money(plan.priceCents)}` : ''}`;
+  }
+
   function render() {
     const wrap = $('#planList');
     if (!plans.length) {
@@ -25,7 +38,7 @@
       .map(
         (p) => `
         <div class="plan ${p.id === selected ? 'selected' : ''}" data-plan="${escapeHtml(p.id)}" role="button" tabindex="0" aria-pressed="${p.id === selected}">
-          ${p.badge ? `<span class="badge">${escapeHtml(p.badge)}</span>` : ''}
+          ${p.badge ? `<span class="badge ${badgeClass(p.badge)}">${escapeHtml(p.badge)}</span>` : ''}
           <span class="radio"></span>
           <span class="plan-body">
             <span class="plan-name">${escapeHtml(p.name)}</span>
@@ -45,9 +58,7 @@
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); }
       });
     }
-    const btn = $('#checkoutBtn');
-    btn.disabled = false;
-    btn.textContent = 'Gerar Pix';
+    setCheckoutLabel();
   }
 
   async function start() {
@@ -80,8 +91,7 @@
       location.href = `/pix?txid=${encodeURIComponent(data.payment.txid)}`;
     } catch (error) {
       toast(error.message, 'error');
-      btn.disabled = false;
-      btn.textContent = 'Gerar Pix';
+      setCheckoutLabel();
     }
   });
 

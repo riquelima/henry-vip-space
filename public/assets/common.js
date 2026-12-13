@@ -124,20 +124,26 @@
     modal.className = 'modal';
     modal.innerHTML = `
       <div class="modal-card center">
-        <div class="brand-mark" style="margin:0 auto 18px">H</div>
-        <div class="eyebrow" style="justify-content:center">Conteúdo adulto</div>
-        <h2 style="margin:10px 0 8px">Você tem 18 anos ou mais?</h2>
-        <p class="lead small" style="margin-bottom:22px">Este espaço tem conteúdo adulto exclusivo. A sua idade será confirmada a cada novo dispositivo.</p>
+        <div class="gate-seal" aria-hidden="true">
+          ${icon('shield')}
+          <span class="gate-seal-badge">18+</span>
+        </div>
+        <div class="eyebrow" style="justify-content:center;color:var(--rose)">Conteúdo Adulto Exclusivo</div>
+        <h2 style="margin:10px 0 8px">Você tem <em class="em-primary">18 anos</em> ou mais?</h2>
+        <p class="lead small" style="margin-bottom:22px">Este espaço contém fotos e vídeos sensuais destinados apenas a maiores de idade. Ao entrar, você confirma sua maioridade.</p>
         <div class="stack">
-          <button class="btn block" data-age-yes>Sim, tenho 18+</button>
+          <button class="btn block" data-age-yes><i class="fa-solid fa-circle-check" style="color:var(--champagne)" aria-hidden="true"></i> Sim, tenho 18+</button>
           <button class="btn ghost block" data-age-no>Não, sair</button>
         </div>
-        <p class="tiny muted" style="margin-top:16px">Ao entrar você concorda com os termos de uso e com a política de privacidade.</p>
+        <p id="gateStatus" class="hidden" role="status" style="color:var(--green);font-size:12px;font-weight:600;margin-top:12px">Maioridade confirmada · Liberando acesso VIP...</p>
+        <div class="gate-foot"><i class="fa-solid fa-lock" aria-hidden="true"></i> Acesso privado e discreto</div>
       </div>`;
     document.body.appendChild(modal);
     $('[data-age-yes]', modal).addEventListener('click', () => {
       localStorage.setItem('hv_age_ok', '1');
-      modal.remove();
+      const status = $('#gateStatus', modal);
+      if (status) status.classList.remove('hidden');
+      setTimeout(() => modal.remove(), 700);
     });
     $('[data-age-no]', modal).addEventListener('click', () => {
       location.href = 'https://www.google.com';
@@ -396,7 +402,7 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const COLORS = ['167,139,250', '140,56,255', '56,189,248', '255,79,163', '255,255,255'];
+    const COLORS = ['221,184,255', '147,51,234', '53,210,255', '255,176,205', '255,255,255'];
     const rand = mulberry32(20261225);
     let stars = [];
     let meteor = null;
@@ -467,9 +473,9 @@
           const fade = Math.sin(Math.PI * Math.min(1, p));
           const tail = 120;
           const grad = ctx.createLinearGradient(x, y, x - meteor.vx * 0.35, y - meteor.vy * 0.35);
-          grad.addColorStop(0, `rgba(216,201,255,${(0.9 * fade).toFixed(3)})`);
-          grad.addColorStop(0.35, `rgba(140,56,255,${(0.55 * fade).toFixed(3)})`);
-          grad.addColorStop(1, 'rgba(56,189,248,0)');
+          grad.addColorStop(0, `rgba(221,184,255,${(0.9 * fade).toFixed(3)})`);
+          grad.addColorStop(0.35, `rgba(147,51,234,${(0.55 * fade).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(53,210,255,0)');
           ctx.strokeStyle = grad;
           ctx.lineWidth = 1.8;
           ctx.lineCap = 'round';

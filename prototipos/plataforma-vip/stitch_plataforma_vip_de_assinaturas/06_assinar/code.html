@@ -1,0 +1,280 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>06 · Assinar — Henry VIP Space</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#DDB8FF',
+        'on-primary': '#490080',
+        'primary-container': '#9333EA',
+        'on-primary-container': '#F6E6FF',
+        'secondary': '#FFB0CD',
+        'on-secondary': '#640039',
+        'secondary-container': '#AA0266',
+        'on-secondary-container': '#FFBAD3',
+        'tertiary': '#E9C349',
+        'on-tertiary': '#3C2F00',
+        'tertiary-container': '#CCA72F',
+        'on-tertiary-container': '#4E3D00',
+        'success': '#34D399',
+        'on-success': '#022C22',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#151122',
+        'on-background': '#E8DEF8',
+        'surface': '#151122',
+        'surface-dim': '#151122',
+        'surface-bright': '#3C364A',
+        'surface-container-lowest': '#100B1D',
+        'surface-container-low': '#1E192B',
+        'surface-container': '#221D2F',
+        'surface-container-high': '#2C273A',
+        'surface-container-highest': '#373245',
+        'on-surface': '#E8DEF8',
+        'surface-variant': '#4D4354',
+        'on-surface-variant': '#CFC2D7',
+        'outline': '#988CA0',
+        'outline-variant': '#4D4354',
+        'inverse-surface': '#E8DEF8',
+        'inverse-on-surface': '#332D41',
+        'inverse-primary': '#861FDD',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;family=Poppins:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <div class="relative min-h-[884px] w-full max-w-md mx-auto overflow-hidden flex flex-col px-page-margin pt-gutter-lg pb-section" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Ambient Glows -->
+    <div aria-hidden="true" class="absolute inset-0 pointer-events-none">
+      <div class="absolute -top-24 -right-16 w-72 h-72 rounded-full bg-primary-container/20 blur-3xl"></div>
+      <div class="absolute bottom-12 -left-20 w-64 h-64 rounded-full bg-secondary-container/15 blur-3xl"></div>
+    </div>
+
+    <!-- Contextual Header -->
+    <header class="relative z-10 flex items-center justify-between mb-gutter-xl">
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Voltar" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-surface-container-high/80 backdrop-blur-md text-on-surface border border-outline-variant/40 hover:bg-surface-bright transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Voltar</span>
+      </button>
+
+      <div class="w-10 h-10 rounded-md bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center shadow-md shadow-primary-container/40 border border-primary/30">
+        <span data-design-text-token="title-lg" class="font-headline text-title-lg text-on-primary-container">H</span>
+      </div>
+    </header>
+
+    <!-- Headline & Subtitle -->
+    <section class="relative z-10 flex flex-col gap-gutter-sm mb-gutter-xl">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="w-6 h-px bg-primary"></span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase tracking-widest">Acesso VIP</span>
+      </div>
+      <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-on-surface text-balance">
+        Escolhe <em class="italic text-primary">teu acesso.</em>
+      </h1>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+        Sem cadastro: escolhe o plano, paga no Pix e teu acesso é criado na hora. Pagamento único, sem fidelidade.
+      </p>
+    </section>
+
+    <!-- Plan Selector -->
+    <main class="relative z-10 flex flex-col gap-gutter-md mb-gutter-xl" role="radiogroup" aria-label="Planos VIP">
+
+      <!-- Mensal -->
+      <div role="radio" aria-checked="false" tabindex="0" onclick="selectPlan(this, &#39;VIP Mensal&#39;, &#39;R$ 29,90&#39;)" class="plan-card rounded-xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-gutter-lg flex items-center justify-between gap-gutter-md cursor-pointer hover:border-primary/50 transition-colors duration-state-change">
+        <div class="flex items-center gap-gutter-md">
+          <span class="plan-dot w-5 h-5 rounded-full border-2 border-outline flex items-center justify-center shrink-0"></span>
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">VIP Mensal</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Acesso total ao Espaço VIP por 30 dias.</p>
+          </div>
+        </div>
+        <div class="flex flex-col items-end shrink-0">
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface tabular-nums">R$ 29,90</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-outline tabular-nums">30 dias</span>
+        </div>
+      </div>
+
+      <!-- Trimestral (Default Selected) -->
+      <div role="radio" aria-checked="true" tabindex="0" onclick="selectPlan(this, &#39;VIP Trimestral&#39;, &#39;R$ 69,90&#39;)" class="plan-card relative rounded-xl bg-surface-container-high/90 backdrop-blur-md border-2 border-primary p-gutter-lg flex items-center justify-between gap-gutter-md cursor-pointer shadow-lg shadow-primary-container/25 transition-colors duration-state-change">
+        <span data-component-id="badge-vip" data-component-type="badge" data-component-variant="status" class="absolute -top-3 right-4 px-gutter-md py-0.5 rounded-full bg-tertiary text-on-tertiary font-label text-label-sm uppercase shadow-sm">
+          <span data-design-text-token="label-sm">Mais escolhido</span>
+        </span>
+
+        <div class="flex items-center gap-gutter-md">
+          <span class="plan-dot w-5 h-5 rounded-full border-2 border-primary flex items-center justify-center shrink-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+          </span>
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">VIP Trimestral</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">90 dias de acesso. Economize no pacote.</p>
+          </div>
+        </div>
+        <div class="flex flex-col items-end shrink-0">
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface tabular-nums">R$ 69,90</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary tabular-nums">90 dias</span>
+        </div>
+      </div>
+
+      <!-- Anual -->
+      <div role="radio" aria-checked="false" tabindex="0" onclick="selectPlan(this, &#39;VIP Anual&#39;, &#39;R$ 199,90&#39;)" class="plan-card relative rounded-xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-gutter-lg flex items-center justify-between gap-gutter-md cursor-pointer hover:border-primary/50 transition-colors duration-state-change">
+        <span data-component-id="badge-best" data-component-type="badge" data-component-variant="status" class="absolute -top-3 right-4 px-gutter-md py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm uppercase">
+          <span data-design-text-token="label-sm">Melhor valor</span>
+        </span>
+
+        <div class="flex items-center gap-gutter-md">
+          <span class="plan-dot w-5 h-5 rounded-full border-2 border-outline flex items-center justify-center shrink-0"></span>
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">VIP Anual</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Um ano inteiro dentro do Espaço VIP.</p>
+          </div>
+        </div>
+        <div class="flex flex-col items-end shrink-0">
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface tabular-nums">R$ 199,90</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-outline tabular-nums">365 dias</span>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- 18+ Confirmation & Generate Pix CTA -->
+    <section class="relative z-10 flex flex-col gap-gutter-lg mb-gutter-xl">
+      <label class="flex items-center gap-gutter-md cursor-pointer select-none">
+        <input type="checkbox" checked class="w-5 h-5 rounded-sm bg-surface-container-low border-outline-variant text-primary-container focus:ring-primary">
+        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+          Confirmo que tenho <strong class="font-semibold text-primary">18 anos ou mais</strong>.
+        </span>
+      </label>
+
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" id="cta-pix" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-gradient-to-r from-primary-container to-secondary-container text-on-primary-container font-label text-label-lg shadow-xl shadow-primary-container/40 border border-primary/35 hover:brightness-110 active:scale-95 transition-transform duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">qr_code_2</span>
+        <span data-design-text-token="label-lg">Gerar Pix · R$ 69,90</span>
+      </button>
+
+      <div class="flex items-center justify-center gap-gutter-xs text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">bolt</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">O QR Code será gerado na próxima tela.</span>
+      </div>
+    </section>
+
+    <!-- Perks Summary -->
+    <footer class="relative z-10 rounded-xl bg-surface-container-low/80 backdrop-blur-md border border-outline-variant/30 p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-10 h-10 rounded-md bg-primary-container/20 border border-primary/30 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">photo_library</span>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Todos os vídeos e fotos</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Acesso completo enquanto a assinatura estiver ativa.</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-10 h-10 rounded-md bg-secondary-container/20 border border-secondary/30 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-title-lg text-secondary" aria-hidden="true">chat_bubble</span>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Chat direto com Henry</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Conversa em tempo real dentro do Espaço VIP.</span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    function selectPlan(card, name, price) {
+      document.querySelectorAll('.plan-card').forEach(el => {
+        el.setAttribute('aria-checked', 'false');
+        el.classList.remove('border-2', 'border-primary', 'bg-surface-container-high/90', 'shadow-lg', 'shadow-primary-container/25');
+        el.classList.add('border', 'border-outline-variant/40', 'bg-surface-container/80');
+        const dot = el.querySelector('.plan-dot');
+        dot.classList.remove('border-primary');
+        dot.classList.add('border-outline');
+        dot.innerHTML = '';
+      });
+      card.setAttribute('aria-checked', 'true');
+      card.classList.remove('border', 'border-outline-variant/40', 'bg-surface-container/80');
+      card.classList.add('border-2', 'border-primary', 'bg-surface-container-high/90', 'shadow-lg', 'shadow-primary-container/25');
+      const dot = card.querySelector('.plan-dot');
+      dot.classList.remove('border-outline');
+      dot.classList.add('border-primary');
+      dot.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-primary"></span>';
+      document.querySelector('#cta-pix [data-design-text-token="label-lg"]').textContent = 'Gerar Pix · ' + price;
+    }
+  </script>
+
+
+
+</body></html>

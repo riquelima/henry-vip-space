@@ -47,26 +47,34 @@
     timer = setInterval(tick, 1000);
   }
 
+  function setStatusPill(text, cls) {
+    const pill = $('#statusPill');
+    const label = $('#statusText');
+    if (label) label.textContent = text;
+    if (pill) pill.className = `badge ${cls || ''}`.trim();
+  }
+
   function render(data) {
     payment = data.payment;
-    $('#planName').textContent = payment.plan?.name || 'Acesso VIP';
+    $('#planName').textContent = payment.plan
+      ? `· ${payment.plan.name} (${payment.plan.days} dias)`
+      : 'Acesso VIP';
     $('#planPrice').textContent = money(payment.amountCents);
     $('#pixCode').textContent = payment.pixPayload || '';
+    $('#accessCode').textContent = payment.txid;
     if (data.qr) $('#qrImg').src = data.qr;
 
     if (payment.status === 'paid') {
       clearInterval(timer);
       clearInterval(pollTimer);
       pollTimer = null;
-      $('#statusText').textContent = 'Pagamento confirmado!';
-      $('#statusRow').classList.add('hidden');
-      $('#countdown').textContent = '';
+      setStatusPill('Pagamento confirmado', 'green');
+      $('#countdown').textContent = 'Pago';
       $('#paidBox').classList.remove('hidden');
       $('#expiredBox').classList.add('hidden');
       $('#qrWrap').style.opacity = '0.35';
       $('#pixTitle').textContent = 'Tá dentro!';
       $('#pixSub').textContent = 'Teu acesso VIP foi liberado.';
-      $('#accessCode').textContent = payment.txid;
       try {
         localStorage.setItem('hv_last_txid', payment.txid);
       } catch {}
@@ -79,10 +87,11 @@
       clearInterval(timer);
       clearInterval(pollTimer);
       pollTimer = null;
-      $('#statusRow').classList.add('hidden');
+      setStatusPill('Pix expirado', 'red');
       $('#expiredBox').classList.remove('hidden');
       $('#paidBox').classList.add('hidden');
     } else {
+      setStatusPill('Aguardando Pix', '');
       startCountdown(payment.expiresAt);
     }
   }
@@ -109,6 +118,8 @@
     try {
       localStorage.setItem('hv_last_txid', txid);
     } catch {}
+    const accessEl = $('#accessCode');
+    if (accessEl) accessEl.textContent = txid;
     try {
       const data = await api(`/api/payments/${encodeURIComponent(txid)}`);
       render(data);
@@ -122,7 +133,10 @@
     }
   }
 
-  $('#copyBtn').addEventListener('click', () => copyText($('#pixCode').textContent || '', 'Código Pix copiado.'));
+  $('#copyBtn').addEventListener('click', async () => {
+    await copyText($('#pixCode').textContent || '', 'Código Pix copiado.');
+    $('#copyOk')?.classList.remove('hidden');
+  });
   $('#copyAccessBtn').addEventListener('click', () => copyText($('#accessCode').textContent || '', 'Código de acesso copiado.'));
   start();
 })();

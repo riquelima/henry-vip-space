@@ -77,7 +77,7 @@ async function createPayment(userId, planId) {
 
   const id = uid('pay_');
   const created = new Date();
-  const expiresMinutes = 30;
+  const expiresMinutes = 15;
   const expires = new Date(created.getTime() + expiresMinutes * 60_000);
   let txid;
   let payload;

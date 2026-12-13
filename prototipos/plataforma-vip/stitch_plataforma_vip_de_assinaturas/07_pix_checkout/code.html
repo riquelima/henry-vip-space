@@ -1,0 +1,226 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>07 · Pix Checkout — Henry VIP Space</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#DDB8FF',
+        'on-primary': '#490080',
+        'primary-container': '#9333EA',
+        'on-primary-container': '#F6E6FF',
+        'secondary': '#FFB0CD',
+        'on-secondary': '#640039',
+        'secondary-container': '#AA0266',
+        'on-secondary-container': '#FFBAD3',
+        'tertiary': '#E9C349',
+        'on-tertiary': '#3C2F00',
+        'tertiary-container': '#CCA72F',
+        'on-tertiary-container': '#4E3D00',
+        'success': '#34D399',
+        'on-success': '#022C22',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#151122',
+        'on-background': '#E8DEF8',
+        'surface': '#151122',
+        'surface-dim': '#151122',
+        'surface-bright': '#3C364A',
+        'surface-container-lowest': '#100B1D',
+        'surface-container-low': '#1E192B',
+        'surface-container': '#221D2F',
+        'surface-container-high': '#2C273A',
+        'surface-container-highest': '#373245',
+        'on-surface': '#E8DEF8',
+        'surface-variant': '#4D4354',
+        'on-surface-variant': '#CFC2D7',
+        'outline': '#988CA0',
+        'outline-variant': '#4D4354',
+        'inverse-surface': '#E8DEF8',
+        'inverse-on-surface': '#332D41',
+        'inverse-primary': '#861FDD',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;family=Poppins:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <div class="relative min-h-[884px] w-full max-w-md mx-auto overflow-hidden flex flex-col px-page-margin pt-gutter-lg pb-section" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Ambient Glows -->
+    <div aria-hidden="true" class="absolute inset-0 pointer-events-none">
+      <div class="absolute top-12 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-primary-container/25 blur-3xl"></div>
+    </div>
+
+    <!-- Contextual Header -->
+    <header class="relative z-10 flex items-center justify-between mb-gutter-xl">
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Voltar" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-surface-container-high/80 backdrop-blur-md text-on-surface border border-outline-variant/40 hover:bg-surface-bright transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Alterar plano</span>
+      </button>
+
+      <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-surface-container-high border border-primary/40 text-primary">
+        <span class="w-2 h-2 rounded-full bg-tertiary"></span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">Expira em 14:58</span>
+      </span>
+    </header>
+
+    <!-- Checkout Summary -->
+    <section class="relative z-10 flex flex-col items-center text-center gap-gutter-xs mb-gutter-xl">
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary uppercase tracking-widest">Pix Efí · Liberação Automática</span>
+      <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface">
+        Pague para liberar o <em class="italic text-secondary">Espaço VIP</em>
+      </h1>
+      <div class="flex items-baseline gap-gutter-sm pt-gutter-xs">
+        <span data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-on-surface tabular-nums">R$ 69,90</span>
+        <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">· VIP Trimestral (90 dias)</span>
+      </div>
+    </section>
+
+    <!-- Luminous QR Code Card -->
+    <main class="relative z-10 flex flex-col gap-gutter-lg">
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-surface-container/90 backdrop-blur-xl border border-primary/35 p-gutter-xl shadow-2xl shadow-primary-container/25 flex flex-col items-center gap-gutter-lg">
+        <!-- Crisp High-Contrast QR Frame -->
+        <div class="p-gutter-md rounded-lg bg-on-surface shadow-lg flex items-center justify-center">
+          <svg width="176" height="176" viewBox="0 0 176 176" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR Code Pix Efí">
+            <rect width="176" height="176" rx="8" fill="#E8DEF8"></rect>
+            <rect x="12" y="12" width="44" height="44" rx="6" stroke="#151122" stroke-width="8"></rect>
+            <rect x="24" y="24" width="20" height="20" rx="2" fill="#151122"></rect>
+            <rect x="120" y="12" width="44" height="44" rx="6" stroke="#151122" stroke-width="8"></rect>
+            <rect x="132" y="24" width="20" height="20" rx="2" fill="#151122"></rect>
+            <rect x="12" y="120" width="44" height="44" rx="6" stroke="#151122" stroke-width="8"></rect>
+            <rect x="24" y="132" width="20" height="20" rx="2" fill="#151122"></rect>
+            <rect x="68" y="16" width="12" height="12" fill="#151122"></rect>
+            <rect x="88" y="16" width="12" height="12" fill="#151122"></rect>
+            <rect x="68" y="36" width="24" height="12" fill="#151122"></rect>
+            <rect x="16" y="68" width="12" height="24" fill="#151122"></rect>
+            <rect x="36" y="76" width="20" height="12" fill="#151122"></rect>
+            <rect x="68" y="68" width="40" height="40" rx="8" fill="#9333EA"></rect>
+            <rect x="78" y="78" width="20" height="20" rx="4" fill="#E8DEF8"></rect>
+            <rect x="120" y="68" width="16" height="12" fill="#151122"></rect>
+            <rect x="148" y="68" width="16" height="24" fill="#151122"></rect>
+            <rect x="120" y="92" width="28" height="16" fill="#151122"></rect>
+            <rect x="68" y="120" width="24" height="12" fill="#151122"></rect>
+            <rect x="104" y="120" width="12" height="28" fill="#151122"></rect>
+            <rect x="128" y="120" width="36" height="12" fill="#151122"></rect>
+            <rect x="68" y="144" width="20" height="20" fill="#151122"></rect>
+            <rect x="128" y="144" width="16" height="20" fill="#151122"></rect>
+            <rect x="152" y="144" width="12" height="20" fill="#151122"></rect>
+          </svg>
+        </div>
+
+        <!-- Copia e Cola Code Box -->
+        <div class="w-full flex flex-col gap-gutter-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant text-center uppercase tracking-wider">
+            Pix Copia e Cola
+          </span>
+          <div class="w-full rounded-md bg-surface-container-lowest border border-outline-variant/50 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary truncate">
+              00020126580014br.gov.bcb.pix0136henryvip-txid-hv89...
+            </span>
+          </div>
+
+          <button data-component-id="button-secondary-with-icon" data-component-type="button" data-component-variant="secondary" type="button" onclick="document.getElementById(&#39;copy-feedback&#39;).classList.remove(&#39;hidden&#39;);" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-full bg-primary-container text-on-primary-container font-label text-label-lg shadow-lg shadow-primary-container/35 border border-primary/30 hover:brightness-110 active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">content_copy</span>
+            <span data-design-text-token="label-lg">Copiar código Pix</span>
+          </button>
+
+          <p id="copy-feedback" class="hidden text-center font-label text-label-sm text-success" data-design-text-token="label-sm" role="status">
+            Código Pix copiado! Abra o app do seu banco.
+          </p>
+        </div>
+      </article>
+
+      <!-- Access Code & Live Status -->
+      <article class="rounded-xl bg-surface-container-low/90 border border-outline-variant/35 p-gutter-lg flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant uppercase">Seu código de acesso (txid)</span>
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-surface-container-high text-tertiary">
+            <span class="material-symbols-outlined text-label-sm" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Aguardando Pix</span>
+          </span>
+        </div>
+        <p data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tracking-wider">
+          HVFRO326G9HUZSE5WRXP
+        </p>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+          Assim que o pagamento cair, sua conta VIP é criada automaticamente e você entra direto no Espaço VIP.
+        </p>
+      </article>
+
+    </main>
+
+  </div>
+
+
+
+</body></html>

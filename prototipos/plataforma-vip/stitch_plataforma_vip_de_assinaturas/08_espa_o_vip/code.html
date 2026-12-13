@@ -1,0 +1,288 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>08 · Espaço VIP — Henry VIP Space</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#DDB8FF',
+        'on-primary': '#490080',
+        'primary-container': '#9333EA',
+        'on-primary-container': '#F6E6FF',
+        'secondary': '#FFB0CD',
+        'on-secondary': '#640039',
+        'secondary-container': '#AA0266',
+        'on-secondary-container': '#FFBAD3',
+        'tertiary': '#E9C349',
+        'on-tertiary': '#3C2F00',
+        'tertiary-container': '#CCA72F',
+        'on-tertiary-container': '#4E3D00',
+        'success': '#34D399',
+        'on-success': '#022C22',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#93000A',
+        'on-error-container': '#FFDAD6',
+        'background': '#151122',
+        'on-background': '#E8DEF8',
+        'surface': '#151122',
+        'surface-dim': '#151122',
+        'surface-bright': '#3C364A',
+        'surface-container-lowest': '#100B1D',
+        'surface-container-low': '#1E192B',
+        'surface-container': '#221D2F',
+        'surface-container-high': '#2C273A',
+        'surface-container-highest': '#373245',
+        'on-surface': '#E8DEF8',
+        'surface-variant': '#4D4354',
+        'on-surface-variant': '#CFC2D7',
+        'outline': '#988CA0',
+        'outline-variant': '#4D4354',
+        'inverse-surface': '#E8DEF8',
+        'inverse-on-surface': '#332D41',
+        'inverse-primary': '#861FDD',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '280ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&amp;family=Poppins:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <div class="relative min-h-[884px] w-full max-w-md mx-auto overflow-hidden flex flex-col px-page-margin pt-gutter-lg pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Ambient Glows -->
+    <div aria-hidden="true" class="absolute inset-0 pointer-events-none">
+      <div class="absolute -top-16 right-0 w-72 h-64 rounded-full bg-primary-container/20 blur-3xl"></div>
+    </div>
+
+    <!-- App Shell Header -->
+    <header class="relative z-10 flex items-center justify-between mb-gutter-xl">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-10 h-10 rounded-md bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center shadow-md shadow-primary-container/40 border border-primary/30">
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg text-on-primary-container">H</span>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tracking-wider uppercase">Henry VIP</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-outline tracking-widest uppercase">Space</span>
+        </div>
+      </div>
+
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notificações" class="relative w-10 h-10 rounded-full bg-surface-container-high/80 backdrop-blur-md border border-outline-variant/40 flex items-center justify-center text-on-surface hover:bg-surface-bright transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+        <span class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-secondary"></span>
+      </button>
+    </header>
+
+    <main class="relative z-10 flex flex-col gap-gutter-lg">
+
+      <!-- VIP Membership Hero Card -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="relative overflow-hidden rounded-xl bg-surface-container/90 backdrop-blur-xl border border-primary/30 p-gutter-xl shadow-xl shadow-shadow/50 flex flex-col gap-gutter-md">
+        <div aria-hidden="true" class="absolute -bottom-10 -right-10 w-36 h-36 rounded-full bg-primary-container/30 blur-2xl"></div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-5 h-px bg-tertiary"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-tertiary uppercase tracking-widest">Assinante VIP</span>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface">
+            Bem-vindo, <em class="italic text-primary">Assinante.</em>
+          </h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant tabular-nums">
+            VIP Mensal ativo até 12/01/2027.
+          </p>
+        </div>
+
+        <div>
+          <button type="button" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-surface-container-lowest/80 border border-outline-variant/40 text-on-surface hover:border-primary/50 transition-colors duration-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Ver minha assinatura</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Push Notification Opt-in Banner -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-xl bg-surface-container/80 backdrop-blur-md border border-outline-variant/40 p-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-10 h-10 rounded-md bg-primary-container/20 border border-primary/30 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">notifications_active</span>
+          </div>
+          <div class="flex flex-col">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Não perde nada</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Ativa e te aviso quando sair conteúdo novo.</p>
+          </div>
+        </div>
+        <button type="button" class="shrink-0 px-gutter-lg py-gutter-sm rounded-full bg-primary-container text-on-primary-container font-label text-label-lg shadow-md shadow-primary-container/30 hover:brightness-110 active:scale-95 transition-transform duration-state-change">
+          <span data-design-text-token="label-lg">Ativar</span>
+        </button>
+      </article>
+
+      <!-- Section Title & Filter Count -->
+      <div class="flex items-center justify-between pt-gutter-sm">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+          No meu espaço
+        </h2>
+        <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-7 h-7 px-gutter-sm rounded-full bg-surface-container-high border border-outline-variant/40 text-on-surface">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">18</span>
+        </span>
+      </div>
+
+      <!-- 2-Column Editorial Media Grid -->
+      <section class="grid grid-cols-2 gap-gutter-md items-stretch">
+
+        <!-- Media Card 1 (Photos) -->
+        <a href="#viewer-1" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="relative h-56 rounded-xl overflow-hidden bg-surface-container border border-outline-variant/40 hover:border-primary/60 transition-colors duration-state-change block group">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA7Ouiu0bbAAWrbflx5HojHmgvMG_yApXjCE0qmfDENY5npNVECMsRyxCewLYEt2_WIzBZxeUXZXZsyIMaUGCL3xiXOLBNgh6gEshoSZf_ryQupiLB27LDaIhjHzmSrGdEDnKG6c6YQlls4lp9HwceO1qlNIItDUy8UpG_nzJTcNB7dKhe2y7pzxNNUhLkv6TwyQrktvRMnn1yazYVwKgyT_ZKXnPahx2qhzLem2Kn0RMamYIs" alt="Ensaio exclusivo de ontem à noite" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter">
+          <div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/90 via-transparent to-surface-container-lowest/30"></div>
+          <span class="absolute top-2.5 left-2.5 px-gutter-sm py-0.5 rounded-full bg-surface-container-lowest/75 backdrop-blur-md border border-outline-variant/40 text-on-surface font-label text-label-sm uppercase" data-design-text-token="label-sm">
+            Fotos · 12
+          </span>
+          <div class="absolute bottom-2.5 left-2.5 right-2.5">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Ensaio de ontem</h3>
+          </div>
+        </a>
+
+        <!-- Media Card 2 (Video) -->
+        <a href="#viewer-2" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="relative h-56 rounded-xl overflow-hidden bg-surface-container border border-outline-variant/40 hover:border-primary/60 transition-colors duration-state-change block group">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDMVufaND2qUKEVJ4dNgH28ZvWEzZ9kUqVgY_r3Kdi4OI8jUe2sL_9Q5Er66N3GMKytzsb1TJ4hLncaGZaBdAW1CUDg2VlPDf9_G2iTSA6BNXjGulZN92MGkFkaJm3ZYc8rm5s4B8hpuwCI3ycMGPJ-Kg5Lwxy3XxxO4BOxS7rCZ9OHALuirS8ivPvNIEqWB7j9XZ3imKhNd4c75i_lCP8-Z3WbWiGisbtfyReiptOCM14m" alt="Vídeo só pros VIPs" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter">
+          <div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/90 via-transparent to-surface-container-lowest/30"></div>
+          <span class="absolute top-2.5 left-2.5 px-gutter-sm py-0.5 rounded-full bg-secondary-container/85 backdrop-blur-md text-on-secondary-container font-label text-label-sm uppercase" data-design-text-token="label-sm">
+            Vídeo · 04:18
+          </span>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <span class="w-11 h-11 rounded-full bg-surface-container-lowest/75 backdrop-blur-md border border-primary/40 flex items-center justify-center text-on-surface shadow-lg">
+              <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+            </span>
+          </div>
+          <div class="absolute bottom-2.5 left-2.5 right-2.5">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Só pros VIPs</h3>
+          </div>
+        </a>
+
+        <!-- Media Card 3 (Photos) -->
+        <a href="#viewer-3" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="relative h-56 rounded-xl overflow-hidden bg-surface-container border border-outline-variant/40 hover:border-primary/60 transition-colors duration-state-change block group">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDt9wColpm3VazR9iVxzIb3tEOXomNd2u9qnHURHEqziMDAjAovyCXUR4yhNIx9C0BCHfilEVe763R9TCIlKNYLNq8M06cCLg-ps-3OXUQc2EBmi_nJtkXEqJFbYlmVl5pHWgfMeeT8ZwF2P0cT6q45lmBNj7sKXVKdnO80EeaKaAMF50fwP-vGr6Tf-rUB3Q8qdvvLLVYJ_PsRLMNfU13jpOXLlust9jCC2FHhk9Jc-k_APA" alt="Suíte privada" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter">
+          <div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/90 via-transparent to-surface-container-lowest/30"></div>
+          <span class="absolute top-2.5 left-2.5 px-gutter-sm py-0.5 rounded-full bg-surface-container-lowest/75 backdrop-blur-md border border-outline-variant/40 text-on-surface font-label text-label-sm uppercase" data-design-text-token="label-sm">
+            Fotos · 08
+          </span>
+          <div class="absolute bottom-2.5 left-2.5 right-2.5">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Suíte privada</h3>
+          </div>
+        </a>
+
+        <!-- Media Card 4 (Video) -->
+        <a href="#viewer-4" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="relative h-56 rounded-xl overflow-hidden bg-surface-container border border-outline-variant/40 hover:border-primary/60 transition-colors duration-state-change block group">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBhilgIBWfOk7o3iYNa7sKzk-rS5Uc6rmknhiha9VUZoE_f72PRcUuu9KQDXYzQ_JJlq1mjdwbS9bTslVRQ9V3TAo94gBonyOcsR5DP2zdV7vbA8nJ2txfCdcouBscJ4Z-U42PGTSpQv2WzyE6lTmhVPail6FRLk7_HTloRI8FC6B_b6FdBYplsezx_LNda8Xi8fWoYZYh40HJZOF4GWCM-sa3N6Cgd8K5jUDaTncs56gu-qrYIVVcqEg" alt="Depois da meia-noite" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-surface-enter">
+          <div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest/90 via-transparent to-surface-container-lowest/30"></div>
+          <span class="absolute top-2.5 left-2.5 px-gutter-sm py-0.5 rounded-full bg-secondary-container/85 backdrop-blur-md text-on-secondary-container font-label text-label-sm uppercase" data-design-text-token="label-sm">
+            Vídeo · 07:42
+          </span>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <span class="w-11 h-11 rounded-full bg-surface-container-lowest/75 backdrop-blur-md border border-primary/40 flex items-center justify-center text-on-surface shadow-lg">
+              <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+            </span>
+          </div>
+          <div class="absolute bottom-2.5 left-2.5 right-2.5">
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Pós meia-noite</h3>
+          </div>
+        </a>
+
+      </section>
+
+    </main>
+
+    <!-- Persistent Frosted Bottom Navigation -->
+    <nav aria-label="Navegação principal" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-surface-container-lowest/90 backdrop-blur-xl border-t border-outline-variant/30 px-gutter-lg py-gutter-sm grid grid-cols-4 items-center">
+      <a href="#inicio" class="flex flex-col items-center gap-gutter-xs text-outline hover:text-on-surface transition-colors">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">Início</span>
+      </a>
+      <a href="#vip" aria-current="page" class="relative flex flex-col items-center gap-gutter-xs text-primary">
+        <span class="absolute -top-2 w-8 h-1 rounded-full bg-primary"></span>
+        <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">workspace_premium</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">VIP</span>
+      </a>
+      <a href="#chat" class="relative flex flex-col items-center gap-gutter-xs text-outline hover:text-on-surface transition-colors">
+        <span class="relative">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chat_bubble</span>
+          <span class="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-secondary"></span>
+        </span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">Chat</span>
+      </a>
+      <a href="#conta" class="flex flex-col items-center gap-gutter-xs text-outline hover:text-on-surface transition-colors">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">Conta</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+
+</body></html>

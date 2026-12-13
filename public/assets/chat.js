@@ -58,6 +58,7 @@
 
   function setStatus(text, online) {
     status.textContent = text;
+    status.style.color = online ? '#34d399' : '';
     statusDot.style.background = online ? 'var(--green)' : 'var(--muted-2)';
     statusDot.style.boxShadow = online ? '0 0 8px rgba(111,214,160,.6)' : 'none';
   }
@@ -135,7 +136,7 @@
       const history = await api('/api/chat/history');
       body.innerHTML = '';
       if (history.greeting) {
-        systemNote('Henry VIP');
+        systemNote('Henry VIP · Direto');
         bubble({ sender: 'admin', body: history.greeting, createdAt: new Date().toISOString() }, false);
       }
       for (const message of history.messages) bubble(message, false);

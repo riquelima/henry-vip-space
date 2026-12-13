@@ -13,11 +13,11 @@
 <body>
   <div class="shell">
     <header class="topbar solid">
-      <a class="back-link" href="/assinar" style="display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)">
+      <a class="btn ghost sm" href="/assinar">
         <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-        Planos
+        Alterar plano
       </a>
-      <span class="brand"><span class="brand-mark">H</span></span>
+      <span class="badge countdown-pill" role="status"><span class="pulse-dot" aria-hidden="true"></span><span id="countdown">Expira em --:--</span></span>
     </header>
 
     <main class="page">
@@ -32,53 +32,41 @@
       </div>
 
       <div id="pixApp" class="hidden">
-        <div style="padding-top:16px" class="center">
-          <span class="eyebrow" style="justify-content:center">Pagamento seguro</span>
-          <h1 class="display" style="font-size:38px;margin-top:10px" id="pixTitle">Pague com Pix</h1>
-          <p class="lead" style="margin-top:8px" id="pixSub">Escaneia o código ou copia para o teu banco.</p>
+        <div style="padding-top:20px" class="center">
+          <span class="eyebrow" style="justify-content:center">Pix Efí · Liberação Automática</span>
+          <h1 class="display" style="font-size:30px;line-height:1.15;margin-top:10px" id="pixTitle">Pague para liberar o <em>Espaço VIP</em></h1>
+          <div class="row" style="justify-content:center;gap:8px;margin-top:8px">
+            <span class="display pix-price" style="font-size:34px;font-weight:700" id="planPrice">—</span>
+            <span class="muted small" id="planName">—</span>
+          </div>
+          <p class="small muted" style="margin-top:6px" id="pixSub">Escaneia o código ou copia para o teu banco.</p>
         </div>
 
-        <div class="card pix-card" style="margin-top:24px">
-          <div class="between">
-            <div style="text-align:left">
-              <div class="tiny muted">PLANO</div>
-              <div id="planName" style="font-weight:650;font-size:14px">—</div>
-            </div>
-            <div style="text-align:right">
-              <div class="tiny muted">VALOR</div>
-              <div id="planPrice" style="font-family:var(--serif);font-size:24px;color:var(--gold)">—</div>
-            </div>
-          </div>
-
+        <div class="card pix-card" style="margin-top:22px">
+          <p class="tiny muted" style="letter-spacing:0.14em;text-transform:uppercase;font-weight:600">Pix Copia e Cola</p>
           <div class="pix-qr" id="qrWrap"><img id="qrImg" alt="QR Code Pix"></div>
-
           <div class="pix-code">
             <code id="pixCode">—</code>
-            <button class="btn xs" id="copyBtn" type="button"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copiar</button>
           </div>
+          <button class="btn block" id="copyBtn" type="button" style="margin-top:12px"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copiar código Pix</button>
+          <p id="copyOk" class="copy-ok hidden" role="status" style="margin-top:10px">Código Pix copiado! Abra o app do seu banco.</p>
+        </div>
 
-          <div class="row" style="justify-content:center;gap:7px;margin-top:16px" id="statusRow">
-            <span class="pulse-dot"></span>
-            <span class="tiny muted" id="statusText">Aguardando o pagamento…</span>
+        <div class="card flat" style="margin-top:14px;text-align:left">
+          <div class="between">
+            <span class="tiny muted" style="letter-spacing:0.14em;text-transform:uppercase;font-weight:600">Seu código de acesso (txid)</span>
+            <span class="badge" id="statusPill"><i class="fa-regular fa-clock" aria-hidden="true"></i> <span id="statusText">Aguardando Pix</span></span>
           </div>
-          <div class="tiny muted" id="countdown" style="margin-top:6px"></div>
-
-          <ol class="pix-steps">
-            <li>Abra o app do teu banco e escolha pagar com Pix.</li>
-            <li>Escaneie o QR Code ou cole o código copia e cola.</li>
-            <li>Confirme o valor e finalize. A liberação é automática.</li>
-          </ol>
+          <div class="between" style="margin-top:10px;gap:10px">
+            <span class="access-txid" id="accessCode">—</span>
+            <button class="btn xs ghost" id="copyAccessBtn" type="button"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copiar</button>
+          </div>
+          <p class="small muted" style="margin-top:10px">Assim que o pagamento cair, sua conta VIP é criada automaticamente e você entra direto no Espaço VIP. Guarde este código: com ele você entra de qualquer aparelho.</p>
         </div>
 
         <div id="paidBox" class="hidden card gold" style="margin-top:14px;text-align:center">
           <span class="badge green"><i class="fa-solid fa-check" aria-hidden="true"></i> Pagamento confirmado</span>
-          <p style="margin:12px 0 6px" class="small">Tua conta foi criada e o acesso já está liberado. Abrindo o Espaço VIP…</p>
-          <p class="tiny muted" style="margin:10px 0 4px">TEU CÓDIGO DE ACESSO · GUARDA ISTO</p>
-          <div class="pix-code" style="margin-top:0">
-            <code id="accessCode">—</code>
-            <button class="btn xs" id="copyAccessBtn" type="button"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copiar</button>
-          </div>
-          <p class="hint" style="margin:10px 0 16px">Se trocar de aparelho, entra em “Já sou VIP” e usa este código.</p>
+          <p style="margin:12px 0 16px" class="small">Tua conta foi criada e o acesso já está liberado. Abrindo o Espaço VIP…</p>
           <a class="btn block" href="/vip">Entrar no VIP</a>
         </div>
 
@@ -87,8 +75,6 @@
           <p style="margin:12px 0 16px" class="small">Esse QR venceu. Gere outro para continuar.</p>
           <a class="btn block" href="/assinar">Gerar novo Pix</a>
         </div>
-
-        <p class="hint center" style="margin-top:18px">A liberação é automática assim que o Pix é identificado. Demorou? Atualiza esta página.</p>
       </div>
     </main>
   </div>

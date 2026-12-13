@@ -13,6 +13,8 @@ const CORE = [
   '/vendor/fonts/playfair-500.woff2',
   '/vendor/fonts/playfair-600.woff2',
   '/vendor/fonts/playfair-500i.woff2',
+  '/vendor/fonts/poppins-600.woff2',
+  '/vendor/fonts/spline-500.woff2',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/manifest.webmanifest',

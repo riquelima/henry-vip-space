@@ -9,6 +9,11 @@
 
   let account = null;
 
+  function fmtDuration(seconds) {
+    const s = Math.max(0, Math.round(Number(seconds) || 0));
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
   function applyAccount(data) {
     account = data;
     const title = $('#vipTitle');
@@ -28,7 +33,7 @@
 
     if (data.isVip) {
       eyebrow.textContent = 'Assinante VIP';
-      title.textContent = `Bem-vindo, ${firstName}.`;
+      title.innerHTML = `Bem-vindo, <em class="em-primary">${escapeHtml(firstName)}.</em>`;
       sub.textContent = data.subscription
         ? `${data.subscription.plan?.name || 'VIP'} ativo até ${dateBR(data.subscription.expiresAt)}.`
         : 'Teu acesso VIP está ativo.';
@@ -64,7 +69,7 @@
           <button class="media-card" data-media="${escapeHtml(item.id)}" type="button" aria-label="${escapeHtml(item.title)}">
             <img src="${escapeHtml(item.posterUrl)}" alt="" loading="lazy" draggable="false">
             <span class="mc-shade"></span>
-            <span class="mc-badge badge muted">${item.type === 'video' ? 'Vídeo' : 'Fotos'}</span>
+            <span class="mc-badge badge ${item.type === 'video' ? 'mc-video' : 'mc-photo'}">${item.type === 'video' ? `Vídeo · ${fmtDuration(item.duration)}` : 'Foto'}</span>
             ${item.type === 'video' ? `<span class="mc-play">${icon('play')}</span>` : ''}
             <span class="mc-title">${escapeHtml(item.title)}</span>
           </button>`,

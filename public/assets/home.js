@@ -287,7 +287,7 @@
       .map(
         (p, i) => `
         <a class="plan ${i === 1 ? 'selected' : ''}" href="/assinar?plan=${encodeURIComponent(p.id)}">
-          ${p.badge ? `<span class="badge">${escapeHtml(p.badge)}</span>` : ''}
+          ${p.badge ? `<span class="badge ${/escolhido/i.test(p.badge) ? 'badge-gold' : /valor/i.test(p.badge) ? 'badge-pink' : ''}">${escapeHtml(p.badge)}</span>` : ''}
           <span class="radio"></span>
           <span class="plan-body">
             <span class="plan-name">${escapeHtml(p.name)}</span>
