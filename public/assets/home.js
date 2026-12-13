@@ -384,6 +384,11 @@
       { t: 'Assine ', em: 'agora' },
       { t: 'Conteúdo ', em: 'exclusivo' },
       { t: 'Só para ', em: 'assinantes' },
+      { t: 'Sem dados ', em: 'coletados' },
+      { icon: 'bolt', t: 'Pague no ', em: 'Pix' },
+      { t: 'Acesso ', em: 'imediato' },
+      { t: 'Todos os ', em: 'vídeos' },
+      { t: 'Rápido, sem ', em: 'burocracia' },
     ];
     const phraseHTML = (p) =>
       `${p.icon ? `<i class="fa-solid fa-${p.icon}" aria-hidden="true"></i>` : ''}${escapeHtml(p.t)}<em>${escapeHtml(p.em)}</em>`;

@@ -353,7 +353,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .hero-copy .display { white-space: nowrap; font-size: clamp(28px, 9vw, 48px); }
 .hero-copy { display: grid; gap: 14px; justify-items: center; text-align: center; perspective: 900px; }
 .hero-phrase { display: inline-block; will-change: transform, opacity; }
-.hero-phrase .fa-fire { color: var(--champagne); font-size: 0.72em; margin-right: 0.22em; filter: drop-shadow(0 0 10px rgba(249, 115, 22, 0.65)); }
+.hero-phrase .fa-fire, .hero-phrase .fa-bolt { color: var(--champagne); font-size: 0.72em; margin-right: 0.22em; filter: drop-shadow(0 0 10px rgba(249, 115, 22, 0.65)); }
 .hero-actions { display: flex; gap: 10px; margin-top: 4px; }
 .hero-actions .btn { flex: 1; white-space: nowrap; }
 .hero-actions .btn.ghost { flex: 0.8; }
