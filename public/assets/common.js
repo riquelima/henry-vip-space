@@ -926,9 +926,29 @@
     });
     modal.querySelector('[data-confirm]').addEventListener('click', async () => {
       try { await api('/api/auth/logout', { method: 'POST' }); } catch {}
-      location.href = '/';
+      goHomeAfterLogout();
     });
     modal.addEventListener('click', (event) => { if (event.target === modal) close(); });
+  }
+
+  // Ao sair: para e descarta qualquer vídeo já carregado, remove as abas
+  // pré-carregadas do deck e navega no topo para a homepage. Sem isso, a
+  // camada VIP já renderizada continuava visível depois do logout.
+  function goHomeAfterLogout() {
+    try {
+      for (const video of document.querySelectorAll('video')) {
+        try { video.pause(); video.removeAttribute('src'); video.load(); } catch {}
+      }
+      for (const frame of document.querySelectorAll('iframe.tab-frame')) frame.remove();
+      document.querySelector('.viewer')?.classList.add('hidden');
+    } catch {}
+    try {
+      if (window.top && window.top !== window) {
+        window.top.location.href = '/';
+        return;
+      }
+    } catch {}
+    location.href = '/';
   }
 
   async function logout() {
@@ -942,7 +962,7 @@
       return;
     }
     try { await api('/api/auth/logout', { method: 'POST' }); } catch {}
-    location.href = '/';
+    goHomeAfterLogout();
   }
 
   // ---------------------------------------------- feedback do navbar
