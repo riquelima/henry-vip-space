@@ -966,6 +966,19 @@ body:has(.bottom-nav) .update-banner { bottom: calc(var(--nav-h) + 122px + var(-
 .banner strong { color: var(--text); display: block; font-size: 13px; }
 
 .grid-media { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* Favoritos em trilho horizontal (arrasta pro lado); "No meu espaço" segue na grade. */
+.hscroll-media {
+  display: flex; gap: 10px;
+  overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+}
+.hscroll-media::-webkit-scrollbar { display: none; }
+.hscroll-media .media-card { flex: 0 0 58%; max-width: 210px; scroll-snap-align: start; }
 .media-card {
   position: relative; aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden;
   border: 1px solid var(--line); background: var(--surface-2);
