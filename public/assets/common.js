@@ -359,6 +359,232 @@
     setTimeout(showInstallBanner, 4000);
   }
 
+  // ------------------------------------------------- cosmic background/motion
+  const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function mulberry32(seed) {
+    return function () {
+      seed |= 0;
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function initCosmic() {
+    if (document.getElementById('hv-cosmic')) return;
+    const canvas = document.createElement('canvas');
+    canvas.id = 'hv-cosmic';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const COLORS = ['167,139,250', '140,56,255', '56,189,248', '255,79,163', '255,255,255'];
+    const rand = mulberry32(20261225);
+    let stars = [];
+    let meteor = null;
+    let nextMeteor = 5000;
+    let W = 0;
+    let H = 0;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.max(36, Math.min(95, Math.round((W * H) / 16000)));
+      stars = Array.from({ length: count }, () => ({
+        x: rand() * W,
+        y: rand() * H,
+        r: 0.5 + rand() * 1.3,
+        speed: 4 + rand() * 11,
+        phase: rand() * Math.PI * 2,
+        freq: 0.4 + rand() * 0.9,
+        tw: 0.7 + rand() * 1.6,
+        color: COLORS[Math.floor(rand() * COLORS.length)],
+      }));
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function spawnMeteor() {
+      const fromLeft = rand() > 0.5;
+      meteor = {
+        x: fromLeft ? W * 0.12 + rand() * W * 0.3 : W * 0.55 + rand() * W * 0.35,
+        y: H * 0.08 + rand() * H * 0.25,
+        vx: (fromLeft ? 1 : -1) * (340 + rand() * 220),
+        vy: 200 + rand() * 140,
+        born: performance.now(),
+        life: 1100 + rand() * 500,
+      };
+    }
+
+    function draw(now, dt) {
+      ctx.clearRect(0, 0, W, H);
+      const t = now / 1000;
+      for (const s of stars) {
+        s.y -= s.speed * dt;
+        if (s.y < -4) {
+          s.y = H + 4;
+          s.x = rand() * W;
+        }
+        const x = s.x + Math.sin(t * s.freq + s.phase) * 7;
+        const a = 0.22 + 0.55 * Math.abs(Math.sin(t * s.tw + s.phase));
+        ctx.beginPath();
+        ctx.arc(x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${s.color},${a.toFixed(3)})`;
+        ctx.fill();
+      }
+      if (!meteor && now > nextMeteor && !REDUCED_MOTION) spawnMeteor();
+      if (meteor) {
+        const age = now - meteor.born;
+        const p = age / meteor.life;
+        if (p >= 1) {
+          meteor = null;
+          nextMeteor = now + 6000 + rand() * 6000;
+        } else {
+          const x = meteor.x + meteor.vx * (age / 1000);
+          const y = meteor.y + meteor.vy * (age / 1000);
+          const fade = Math.sin(Math.PI * Math.min(1, p));
+          const tail = 120;
+          const grad = ctx.createLinearGradient(x, y, x - meteor.vx * 0.35, y - meteor.vy * 0.35);
+          grad.addColorStop(0, `rgba(216,201,255,${(0.9 * fade).toFixed(3)})`);
+          grad.addColorStop(0.35, `rgba(140,56,255,${(0.55 * fade).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - (meteor.vx / 1000) * tail, y - (meteor.vy / 1000) * tail);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(x, y, 2.1, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255,255,255,${(0.95 * fade).toFixed(3)})`;
+          ctx.fill();
+        }
+      }
+    }
+
+    if (REDUCED_MOTION) {
+      draw(0, 0);
+      return;
+    }
+    let last = performance.now();
+    (function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!document.hidden) draw(now, dt);
+      requestAnimationFrame(loop);
+    })(last);
+  }
+
+  let fieldRaf = 0;
+  function initPointerField() {
+    if (REDUCED_MOTION) return;
+    window.addEventListener('pointermove', (event) => {
+      if (fieldRaf) return;
+      fieldRaf = requestAnimationFrame(() => {
+        fieldRaf = 0;
+        const x = Math.round((event.clientX / Math.max(1, window.innerWidth)) * 100);
+        const y = Math.round((event.clientY / Math.max(1, window.innerHeight)) * 100);
+        document.documentElement.style.setProperty('--field-x', `${x}%`);
+        document.documentElement.style.setProperty('--field-y', `${y}%`);
+      });
+    }, { passive: true });
+  }
+
+  const revealIO = REDUCED_MOTION
+    ? null
+    : new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('in');
+              revealIO.unobserve(entry.target);
+            }
+          }
+        },
+        { threshold: 0.1, rootMargin: '0px 0px -5% 0px' },
+      );
+
+  function markReveals(root) {
+    if (!revealIO || !root) return;
+    const nodes = root.querySelectorAll
+      ? root.querySelectorAll('.section, .faq details, .feature, .teaser, .stat, .admin-item, .card, .plan, .media-card')
+      : [];
+    let i = 0;
+    for (const el of nodes) {
+      if (el.classList.contains('reveal') || el.classList.contains('in')) continue;
+      el.classList.add('reveal');
+      el.style.transitionDelay = `${(i % 4) * 70}ms`;
+      i += 1;
+      revealIO.observe(el);
+    }
+  }
+
+  function initReveals() {
+    if (!revealIO) return;
+    markReveals(document);
+    const mo = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        for (const node of mutation.addedNodes) {
+          if (node.nodeType === 1) markReveals(node.closest ? node.parentElement || document : document);
+        }
+      }
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function bindTilt(root) {
+    if (REDUCED_MOTION || !window.gsap) return;
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+    const scope = root && root.querySelectorAll ? root : document;
+    for (const el of scope.querySelectorAll('.media-card, .plan')) {
+      if (el.dataset.tiltBound) continue;
+      el.dataset.tiltBound = '1';
+      gsap.set(el, { transformPerspective: 900 });
+      el.addEventListener('pointermove', (event) => {
+        const rect = el.getBoundingClientRect();
+        const px = (event.clientX - rect.left) / rect.width - 0.5;
+        const py = (event.clientY - rect.top) / rect.height - 0.5;
+        gsap.to(el, { rotationY: px * 7, rotationX: -py * 7, duration: 0.45, ease: 'power2.out', overwrite: 'auto' });
+      });
+      el.addEventListener('pointerleave', () => {
+        gsap.to(el, { rotationX: 0, rotationY: 0, duration: 0.6, ease: 'power3.out', overwrite: 'auto' });
+      });
+    }
+  }
+
+  function initMotion() {
+    try { initCosmic(); } catch {}
+    try { initPointerField(); } catch {}
+    try { initReveals(); } catch {}
+    try { bindTilt(document); } catch {}
+    if (REDUCED_MOTION || !window.gsap) return;
+    try {
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      tl.from('.topbar', { y: -18, autoAlpha: 0, duration: 0.7 }, 0)
+        .from('.hero-copy > *', { y: 30, autoAlpha: 0, duration: 0.9, stagger: 0.1 }, 0.08)
+        .from('.stage3d', { y: 36, autoAlpha: 0, scale: 0.97, duration: 1.05 }, 0.3)
+        .from('.hero-actions', { y: 20, autoAlpha: 0, duration: 0.7 }, 0.5);
+    } catch {}
+    try {
+      const moTilt = new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          for (const node of mutation.addedNodes) {
+            if (node.nodeType === 1) bindTilt(node.parentElement || document);
+          }
+        }
+      });
+      moTilt.observe(document.body, { childList: true, subtree: true });
+    } catch {}
+  }
+
   // ------------------------------------------------------------ anti-copy
   function protectMedia() {
     document.addEventListener('contextmenu', (e) => {
@@ -424,11 +650,16 @@
     me, requireUser, initial, initAgeGate, openViewer, closeViewer, protectMedia,
     enablePush, logout, initNav, playerNote,
     initInstallBanner, showInstallBanner, installApp, isStandalone, isIOS,
+    initMotion, bindTilt,
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initInstallBanner);
-  } else {
+  function bootMotion() {
+    initMotion();
     initInstallBanner();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootMotion);
+  } else {
+    bootMotion();
   }
 })();

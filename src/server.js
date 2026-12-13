@@ -64,6 +64,7 @@ app.use('/assets', express.static(path.join(config.publicDir, 'assets'), { maxAg
 app.use('/icons', express.static(path.join(config.publicDir, 'icons'), { maxAge: config.isProd ? '7d' : 0 }));
 // Font Awesome Free (self-hosted, vendor/)
 app.use('/vendor/fontawesome', express.static(path.join(config.publicDir, 'vendor', 'fontawesome'), { maxAge: config.isProd ? '7d' : 0 }));
+app.use('/vendor/gsap', express.static(path.join(config.publicDir, 'vendor', 'gsap'), { maxAge: config.isProd ? '7d' : 0 }));
 
 app.get('/favicon.svg', (req, res) => res.sendFile(path.join(config.publicDir, 'icons', 'mark.svg')));
 app.get('/robots.txt', (req, res) => res.type('text/plain').sendFile(path.join(config.publicDir, 'robots.txt')));

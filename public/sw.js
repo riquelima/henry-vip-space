@@ -1,9 +1,10 @@
 /* Henry VIP Space · service worker (push + cache PWA) */
-const VERSION = 'hv-v2';
+const VERSION = 'hv-v3';
 const CORE = [
   '/',
   '/assets/app.css',
   '/assets/common.js',
+  '/vendor/gsap/gsap.min.js',
   '/vendor/fontawesome/css/all.min.css',
   '/vendor/fontawesome/webfonts/fa-solid-900.woff2',
   '/vendor/fontawesome/webfonts/fa-regular-400.woff2',

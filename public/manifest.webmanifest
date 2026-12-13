@@ -8,8 +8,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#070609",
-  "theme_color": "#070609",
+  "background_color": "#0a0614",
+  "theme_color": "#0a0614",
   "categories": ["entertainment", "social"],
   "shortcuts": [
     { "name": "Espaço VIP", "url": "/vip" },
