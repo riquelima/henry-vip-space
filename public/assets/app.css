@@ -718,6 +718,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .sticky-cta .btn { pointer-events: auto; width: 100%; }
 .sticky-cta .mini-note { text-align: center; font-size: 10px; color: var(--muted-2); margin-top: 6px; }
+body:has(.bottom-nav) .sticky-cta { bottom: calc(var(--nav-h) + var(--safe-bottom)); }
+body:has(.bottom-nav) .page.with-cta { padding-bottom: calc(var(--nav-h) + 150px + var(--safe-bottom)); }
 
 /* --------------------------------------------------------- install PWA */
 .install-banner {
@@ -775,6 +777,7 @@ body:has(.bottom-nav) .update-banner { bottom: calc(var(--nav-h) + 10px + var(--
 body:has(.sticky-cta) .update-banner { bottom: calc(122px + var(--safe-bottom)); }
 body:has(.bottom-nav) .install-banner { bottom: calc(var(--nav-h) + 76px + var(--safe-bottom)); }
 body:has(.sticky-cta) .install-banner { bottom: calc(188px + var(--safe-bottom)); }
+body:has(.bottom-nav) .update-banner { bottom: calc(var(--nav-h) + 122px + var(--safe-bottom)); }
 
 /* ---------------------------------------------------------------- modal */
 .modal {

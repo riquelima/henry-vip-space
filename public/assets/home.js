@@ -1,7 +1,7 @@
 /* home */
 (() => {
   'use strict';
-  const { $, $$, icon, api, money, escapeHtml, planDurationLabel, initAgeGate, me } = HV;
+  const { $, $$, icon, api, money, escapeHtml, planDurationLabel, initAgeGate, me, initNav } = HV;
 
   initAgeGate();
 
@@ -315,7 +315,24 @@
   // ------------------------------------------------------------------- auth
   async function loadMe() {
     try {
-      await me();
+      const data = await me();
+      if (!data.user) return;
+      // Logado, a home ganha a mesma barra das outras telas (com o botão
+      // Início): quem já pagou nunca fica sem navegação ao voltar pro início.
+      if (!document.querySelector('.bottom-nav')) {
+        document.body.insertAdjacentHTML(
+          'beforeend',
+          `<nav class="bottom-nav" aria-label="Navegação">
+            <a class="nav-item" data-nav="home" href="/"><i class="fa-regular fa-house" aria-hidden="true"></i>Início</a>
+            <a class="nav-item" data-nav="vip" href="/vip"><i class="fa-solid fa-crown" aria-hidden="true"></i>VIP</a>
+            <a class="nav-item" data-nav="chat" href="/chat"><i class="fa-regular fa-message" aria-hidden="true"></i>Chat<span class="dot hidden" data-chat-dot></span></a>
+            <a class="nav-item" data-nav="conta" href="/conta"><i class="fa-regular fa-user" aria-hidden="true"></i>Conta</a>
+          </nav>`,
+        );
+        initNav('home');
+        const main = document.querySelector('main.page');
+        if (main) main.classList.add('with-nav');
+      }
     } catch {}
   }
 
