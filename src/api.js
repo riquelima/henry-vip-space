@@ -195,6 +195,30 @@ router.get('/me', (req, res) => {
   });
 });
 
+// ---------------------------------------------------------------- favorites
+router.get('/favorites', requireAuth, (req, res) => {
+  const rows = all(
+    `SELECT m.* FROM favorites f JOIN media m ON m.id = f.media_id
+      WHERE f.user_id = ? ORDER BY f.created_at DESC LIMIT 200`,
+    req.user.id,
+  );
+  res.json({ items: rows.map((row) => mediaCard(row, req.user.id)) });
+});
+
+router.post('/favorites/:mediaId', requireAuth, (req, res) => {
+  const media = get('SELECT id FROM media WHERE id = ?', req.params.mediaId);
+  if (!media) return bad(res, 'Conteúdo não encontrado.', 404);
+  const existing = get('SELECT media_id FROM favorites WHERE user_id = ? AND media_id = ?', req.user.id, media.id);
+  if (existing) {
+    run('DELETE FROM favorites WHERE user_id = ? AND media_id = ?', req.user.id, media.id);
+    sync.syncFavorite(req.user.id, media.id, false).catch(() => {});
+    return res.json({ favorited: false });
+  }
+  run('INSERT INTO favorites (user_id, media_id, created_at) VALUES (?, ?, ?)', req.user.id, media.id, nowIso());
+  sync.syncFavorite(req.user.id, media.id, true).catch(() => {});
+  res.json({ favorited: true });
+});
+
 // Código de acesso do usuário, mostrado antes de sair da conta.
 router.get('/account/access-code', requireAuth, async (req, res) => {
   let code = null;

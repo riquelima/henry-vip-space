@@ -222,6 +222,17 @@ const syncPush = async (pushOrId) => {
   await upsert('hv_push_subscriptions', pushRow(p));
 };
 const deletePushByEndpoint = (endpoint) => remove('hv_push_subscriptions', 'endpoint', endpoint);
+const syncFavorite = (userId, mediaId, favorited) => {
+  if (!isConfigured() || !userId || !mediaId) return Promise.resolve();
+  if (favorited) {
+    return upsert('hv_favorites', { user_id: userId, media_id: mediaId, created_at: new Date().toISOString() }, 'user_id,media_id');
+  }
+  const { url, key } = supabaseConfig();
+  return fetch(
+    `${url}/rest/v1/hv_favorites?user_id=eq.${encodeURIComponent(userId)}&media_id=eq.${encodeURIComponent(mediaId)}`,
+    { method: 'DELETE', headers: { apikey: key, Authorization: `Bearer ${key}` } },
+  ).catch(() => {});
+};
 const syncSetting = (key, value) =>
   key === 'vapid_private'
     ? Promise.resolve()
@@ -305,12 +316,13 @@ async function restoreSession(token) {
     }
     const localUserId = localUser.id;
 
-    const [plans, subs, media, pushRows, msgRows] = await Promise.all([
+    const [plans, subs, media, pushRows, msgRows, favRows] = await Promise.all([
       restGet('hv_plans', 'select=*'),
       restGet('hv_subscriptions', `user_id=eq.${encodeURIComponent(u.id)}&select=*`),
       restGet('hv_media', 'select=*&order=created_at.desc&limit=500'),
       restGet('hv_push_subscriptions', `user_id=eq.${encodeURIComponent(u.id)}&select=*`),
       restGet('hv_messages', `user_id=eq.${encodeURIComponent(u.id)}&select=*&order=created_at.desc&limit=500`),
+      restGet('hv_favorites', `user_id=eq.${encodeURIComponent(u.id)}&select=*`),
     ]);
 
     for (const p of plans || []) {
@@ -352,6 +364,14 @@ async function restoreSession(token) {
         run(
           'INSERT OR IGNORE INTO messages (id, user_id, sender, body, created_at, read_at) VALUES (?, ?, ?, ?, ?, ?)',
           msg.id, localUserId, msg.sender, msg.body, msg.created_at, msg.read_at || null,
+        );
+      } catch {}
+    }
+    for (const fav of favRows || []) {
+      try {
+        run(
+          'INSERT OR IGNORE INTO favorites (user_id, media_id, created_at) VALUES (?, ?, ?)',
+          localUserId, fav.media_id, fav.created_at,
         );
       } catch {}
     }
@@ -500,6 +520,7 @@ module.exports = {
   syncNotification,
   syncPush,
   deletePushByEndpoint,
+  syncFavorite,
   syncSetting,
   syncBootstrap,
   restoreSession,

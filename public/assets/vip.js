@@ -13,10 +13,10 @@
     if (!hero || !closeBtn) return;
     const KEY = 'hv_vip_welcome_closed';
     try {
-      if (sessionStorage.getItem(KEY) === '1') hero.style.display = 'none';
+      if (localStorage.getItem(KEY) === '1') hero.style.display = 'none';
     } catch {}
     closeBtn.addEventListener('click', () => {
-      try { sessionStorage.setItem(KEY, '1'); } catch {}
+      try { localStorage.setItem(KEY, '1'); } catch {}
       hero.classList.add('closing');
       setTimeout(() => { hero.style.display = 'none'; }, 260);
     });
@@ -208,6 +208,7 @@
           <button class="media-card" data-media="${escapeHtml(item.id)}" type="button" aria-label="${escapeHtml(item.title)}">
             <img src="${escapeHtml(item.posterUrl)}" alt="" loading="lazy" draggable="false">
             <span class="mc-shade"></span>
+            <span class="fav-btn${favoriteIds.has(item.id) ? ' on' : ''}" data-fav="${escapeHtml(item.id)}" role="button" aria-label="Favoritar"><i class="fa-${favoriteIds.has(item.id) ? 'solid' : 'regular'} fa-heart" aria-hidden="true"></i></span>
             <span class="mc-badge badge ${item.type === 'video' ? 'mc-video' : 'mc-photo'}">${icon(item.type === 'video' ? 'play' : 'photo')} ${item.type === 'video' ? `Vídeo · ${fmtDuration(item.duration)}` : 'Foto'}</span>
             ${item.type === 'video' ? `<span class="mc-play">${icon('play')}</span>` : ''}
             <span class="mc-title">${escapeHtml(item.title)}</span>
@@ -216,7 +217,15 @@
         .join('');
       for (const el of $$('#mediaGrid [data-media]')) {
         const item = items.find((i) => i.id === el.dataset.media);
-        el.addEventListener('click', () => openViewer(item));
+        el.addEventListener('click', (event) => {
+          const fav = event.target.closest('.fav-btn');
+          if (fav) {
+            event.preventDefault();
+            toggleFavorite(fav.dataset.fav, fav);
+            return;
+          }
+          openViewer(item);
+        });
       }
     }
 
@@ -244,6 +253,77 @@
            </a>`,
         );
       }
+    }
+    loadFavorites();
+  }
+
+  // ------------------------------------------------------------- favoritos
+  const favoriteIds = new Set();
+  let favoriteItems = [];
+  const heartIcon = (on) => `<i class="fa-${on ? 'solid' : 'regular'} fa-heart" aria-hidden="true"></i>`;
+
+  function paintFavButtons() {
+    for (const el of $$('[data-fav]')) {
+      const on = favoriteIds.has(el.dataset.fav);
+      el.classList.toggle('on', on);
+      el.innerHTML = heartIcon(on);
+    }
+  }
+
+  function renderFavorites() {
+    const section = $('#favoritesSection');
+    const grid = $('#favoritesGrid');
+    if (!section || !grid) return;
+    section.hidden = favoriteItems.length === 0;
+    const count = $('#favoritesCount');
+    if (count) count.textContent = String(favoriteItems.length);
+    grid.innerHTML = favoriteItems
+      .map(
+        (item) => `
+        <button class="media-card" data-favmedia="${escapeHtml(item.id)}" type="button" aria-label="${escapeHtml(item.title)}">
+          <img src="${escapeHtml(item.posterUrl)}" alt="" loading="lazy" draggable="false">
+          <span class="mc-shade"></span>
+          <span class="fav-btn on" data-fav="${escapeHtml(item.id)}" role="button" aria-label="Desfavoritar">${heartIcon(true)}</span>
+          <span class="mc-title">${escapeHtml(item.title)}</span>
+        </button>`,
+      )
+      .join('');
+    for (const el of $$('#favoritesGrid [data-favmedia]')) {
+      const item = favoriteItems.find((i) => i.id === el.dataset.favmedia);
+      el.addEventListener('click', (event) => {
+        const fav = event.target.closest('.fav-btn');
+        if (fav) {
+          event.preventDefault();
+          toggleFavorite(fav.dataset.fav, fav);
+          return;
+        }
+        openViewer(item);
+      });
+    }
+  }
+
+  async function loadFavorites() {
+    try {
+      const data = await api('/api/favorites');
+      favoriteItems = data.items || [];
+    } catch {
+      favoriteItems = [];
+    }
+    favoriteIds.clear();
+    favoriteItems.forEach((i) => favoriteIds.add(i.id));
+    renderFavorites();
+    paintFavButtons();
+  }
+
+  async function toggleFavorite(id, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const data = await api(`/api/favorites/${encodeURIComponent(id)}`, { method: 'POST' });
+      toast(data.favorited ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.', 'ok');
+      await loadFavorites();
+    } catch (error) {
+      toast(error.message, 'error');
+      if (btn) btn.disabled = false;
     }
   }
 
