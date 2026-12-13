@@ -8,8 +8,14 @@ const sync = require('./supabase-sync');
 let publicKey = '';
 
 function init() {
-  let pub = getSetting('vapid_public');
-  let priv = getSetting('vapid_private');
+  // VAPID por env (VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY) tem precedência: assim
+  // o par sobrevive a instâncias frias sem invalidar as inscrições push.
+  let pub = process.env.VAPID_PUBLIC_KEY || getSetting('vapid_public');
+  let priv = process.env.VAPID_PRIVATE_KEY || getSetting('vapid_private');
+  if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+    setSetting('vapid_public', pub);
+    setSetting('vapid_private', priv);
+  }
   if (!pub || !priv) {
     const keys = webpush.generateVAPIDKeys();
     pub = keys.publicKey;

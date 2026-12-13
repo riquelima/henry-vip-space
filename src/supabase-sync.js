@@ -10,7 +10,7 @@
 //   SUPABASE_SERVICE_ROLE_KEY=<service_role do projeto>
 
 const config = require('./config');
-const { get, all } = require('./db');
+const { get, all, run } = require('./db');
 
 function supabaseConfig() {
   return {
@@ -261,6 +261,84 @@ async function syncBootstrap() {
   return { jobs: base.length + jobs.length };
 }
 
+// ------------------------------------------------- restauração de sessão
+// Numa instância fria (Vercel), o SQLite local está vazio: a sessão do cookie
+// não é encontrada localmente. Aqui buscamos a sessão espelhada no Supabase
+// e restauramos usuário + planos + assinaturas + mídia (arquivos no R2),
+// pra o usuário continuar logado como se nada tivesse acontecido.
+async function restGet(table, query) {
+  const { url, key } = supabaseConfig();
+  if (!url || !key) return null;
+  const res = await fetch(`${url}/rest/v1/${table}${query ? `?${query}` : ''}`, {
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+    signal: AbortSignal.timeout(4000),
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+async function restoreSession(token) {
+  if (!isConfigured() || !token) return false;
+  try {
+    const sessions = await restGet(
+      'hv_sessions',
+      `token=eq.${encodeURIComponent(token)}&select=token,user_id,created_at,expires_at`,
+    );
+    const s = Array.isArray(sessions) ? sessions[0] : null;
+    if (!s || new Date(s.expires_at).getTime() <= Date.now()) return false;
+
+    const users = await restGet('hv_users', `id=eq.${encodeURIComponent(s.user_id)}&select=*`);
+    const u = Array.isArray(users) ? users[0] : null;
+    if (!u) return false;
+
+    let localUser =
+      get('SELECT * FROM users WHERE id = ?', u.id) || get('SELECT * FROM users WHERE email = ?', u.email);
+    if (!localUser) {
+      run(
+        'INSERT INTO users (id, name, email, phone, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        u.id, u.name, u.email, u.phone || null, u.password_hash, u.role, u.created_at,
+      );
+      localUser = u;
+    }
+    const localUserId = localUser.id;
+
+    const [plans, subs, media] = await Promise.all([
+      restGet('hv_plans', 'select=*'),
+      restGet('hv_subscriptions', `user_id=eq.${encodeURIComponent(u.id)}&select=*`),
+      restGet('hv_media', 'select=*&order=created_at.desc&limit=500'),
+    ]);
+
+    for (const p of plans || []) {
+      run(
+        `INSERT OR IGNORE INTO plans (id, name, description, price_cents, days, badge, active, sort)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        p.id, p.name, p.description, p.price_cents, p.days, p.badge, p.active, p.sort,
+      );
+    }
+    for (const sub of subs || []) {
+      run(
+        `INSERT OR IGNORE INTO subscriptions (id, user_id, plan_id, status, started_at, expires_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        sub.id, localUserId, sub.plan_id, sub.status, sub.started_at, sub.expires_at, sub.created_at,
+      );
+    }
+    for (const m of media || []) {
+      run(
+        `INSERT OR IGNORE INTO media (id, type, title, description, file_path, poster_path, mime, size, duration, visibility, status, sort, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        m.id, m.type, m.title, m.description, m.file_path, m.poster_path, m.mime, m.size, m.duration, m.visibility, m.status, m.sort, m.created_at,
+      );
+    }
+    run(
+      'INSERT OR IGNORE INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)',
+      token, localUserId, s.created_at, s.expires_at,
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 module.exports = {
   isConfigured,
   upsert,
@@ -279,5 +357,6 @@ module.exports = {
   deletePushByEndpoint,
   syncSetting,
   syncBootstrap,
+  restoreSession,
   mappers: { userRow, sessionRow, planRow, subscriptionRow, paymentRow, mediaRow, messageRow, notificationRow, pushRow },
 };

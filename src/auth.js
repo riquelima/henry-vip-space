@@ -7,8 +7,10 @@ const config = require('./config');
 const sync = require('./supabase-sync');
 
 const COOKIE = 'hv_session';
-// Sessão longa: quem pagou continua logado sem precisar do código de novo.
-const SESSION_DAYS = 180;
+// Sessão permanente na prática: quem pagou fica logado até clicar em Sair.
+// 10 anos de cookie + renovação automática perto do vencimento + restauração
+// pelo Supabase numa instância fria (ver supabase-sync.restoreSession).
+const SESSION_DAYS = 3650;
 
 function hashPassword(password) {
   return bcrypt.hashSync(password, 10);
@@ -84,11 +86,36 @@ function clearSessionCookie(res) {
   res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
 }
 
-function attachUser(req, _res, next) {
+async function attachUser(req, res, next) {
   req.cookies = parseCookies(req);
   const token = req.cookies[COOKIE];
   req.sessionToken = token || null;
   req.user = token ? userFromSession(token) : null;
+
+  // Instância fria (Vercel): o SQLite local foi embora, mas a sessão
+  // espelhada no Supabase restaura usuário + assinatura + planos + mídia.
+  if (token && !req.user) {
+    try {
+      if (await sync.restoreSession(token)) {
+        req.user = userFromSession(token);
+      }
+    } catch {}
+  }
+
+  // Renovação deslizante: a cada 30 dias de uso, estende a sessão por mais
+  // SESSION_DAYS e reemite o cookie. Renovar bem antes do teto de ~400 dias
+  // que o Chrome impõe aos cookies garante que a sessão nunca expire na
+  // prática — só o clique em Sair (destroySession) encerra o acesso.
+  if (req.user && token) {
+    const expiresMs = new Date(req.user.session_expires).getTime();
+    if (Number.isFinite(expiresMs) && expiresMs - Date.now() < (SESSION_DAYS - 30) * 86400_000) {
+      const renewed = new Date(Date.now() + SESSION_DAYS * 86400_000).toISOString();
+      run('UPDATE sessions SET expires_at = ? WHERE token = ?', renewed, token);
+      setSessionCookie(res, token);
+      sync.syncSession(token).catch(() => {});
+      req.user.session_expires = renewed;
+    }
+  }
   next();
 }
 
