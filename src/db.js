@@ -228,9 +228,9 @@ if (!adminExists) {
 // ---------------------------------------------------------------- seed plans
 if (!get('SELECT id FROM plans LIMIT 1')) {
   const plans = [
-    ['plan_mensal', 'VIP Mensal', 'Acesso total ao Espaço VIP por 30 dias.', 2990, 30, null, 1],
-    ['plan_trimestral', 'VIP Trimestral', '90 dias de acesso. Economize no pacote.', 6990, 90, 'Mais escolhido', 2],
-    ['plan_anual', 'VIP Anual', 'Um ano inteiro dentro do Espaço VIP.', 19990, 365, 'Melhor valor', 3],
+    ['plan_mensal', 'VIP Mensal', 'Acesso total ao Espaço VIP por 30 dias.', 3490, 30, null, 1],
+    ['plan_trimestral', 'VIP Trimestral', '90 dias de acesso. Economize no pacote.', 9990, 90, 'Mais escolhido', 2],
+    ['plan_anual', 'VIP Anual', 'Um ano inteiro dentro do Espaço VIP.', 29990, 365, 'Melhor valor', 3],
   ];
   for (const p of plans) {
     run(

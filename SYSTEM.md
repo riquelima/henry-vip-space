@@ -29,15 +29,15 @@ Henry VIP Space é uma plataforma web mobile-first (390px) de assinatura de cont
 - Cabeçalho com logo exclusiva (Play + Coração/Fechadura + Brilho Diamante) e acesso rápido **Já sou VIP**.
 - Título editorial em linha única: **Entre no meu Espaço VIP**.
 - Palco viral interativo em proporção 3:4 com barra de progresso em 3 etapas, prévias laterais em profundidade e controles minimalistas (chevron_left / chevron_right).
-- CTA principal fixo no rodapé: **Entrar no Espaço VIP · R$ 29,90** com aviso de liberação imediata via Pix.
+- CTA principal fixo no rodapé: **Entrar no Espaço VIP · R$ 34,90** com aviso de liberação imediata via Pix.
 
 #### 06 · Assinar (`screens/assinar/Assinar.html`)
 
 - Cabeçalho contextual com botão Voltar.
 - Seletor de planos em grupo radiogroup com atualização dinâmica do CTA:
-  - VIP Mensal: R$ 29,90 (30 dias)
-  - VIP Trimestral: R$ 69,90 (90 dias · selo MAIS ESCOLHIDO · selecionado por padrão)
-  - VIP Anual: R$ 199,90 (365 dias · selo MELHOR VALOR)
+  - VIP Mensal: R$ 34,90 (30 dias)
+  - VIP Trimestral: R$ 99,90 (90 dias · selo MAIS ESCOLHIDO · selecionado por padrão)
+  - VIP Anual: R$ 299,90 (365 dias · selo MELHOR VALOR)
 - Checkbox obrigatório de confirmação 18 anos ou mais.
 - Botão **Gerar Pix · R$ ...** + resumo de benefícios (Todos os vídeos e fotos, Chat direto com Henry).
 

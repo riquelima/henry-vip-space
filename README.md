@@ -74,7 +74,7 @@ Sem as variáveis `EFI_*`, o sistema gera o BR Code localmente com a chave confi
 - O limite de upload é 320 MB por arquivo.
 - Espaço em disco desta máquina: ~4 GB livres. Para muitos vídeos, use um disco externo ou um servidor de produção.
 
-Planos padrão: Mensal R$ 29,90 / Trimestral R$ 69,90 / Anual R$ 199,90. Você edita preço, dias, selo e ativação em **Admin → Ajustes → Planos**.
+Planos padrão: Mensal R$ 34,90 / Trimestral R$ 99,90 / Anual R$ 299,90. Você edita preço, dias, selo e ativação em **Admin → Ajustes → Planos**.
 
 ## Chat em tempo real
 
