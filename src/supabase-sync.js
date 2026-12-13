@@ -453,6 +453,27 @@ async function restorePayment(txid) {
   }
 }
 
+// Código de acesso (txid do Pix pago) mais recente do usuário. Local primeiro;
+// numa instância fria busca no espelho hv_payments.
+async function latestPaidTxid(userId) {
+  if (!userId) return null;
+  const local = get(
+    "SELECT txid FROM payments WHERE user_id = ? AND status = 'paid' ORDER BY paid_at DESC, created_at DESC LIMIT 1",
+    userId,
+  );
+  if (local) return local.txid;
+  if (!isConfigured()) return null;
+  try {
+    const rows = await restGet(
+      'hv_payments',
+      `user_id=eq.${encodeURIComponent(userId)}&status=eq.paid&select=txid&order=paid_at.desc.nullslast,created_at.desc&limit=1`,
+    );
+    return Array.isArray(rows) && rows[0] ? rows[0].txid : null;
+  } catch {
+    return null;
+  }
+}
+
 module.exports = {
   isConfigured,
   upsert,
@@ -474,6 +495,7 @@ module.exports = {
   restoreSession,
   pullPublic,
   ensurePulled,
+  latestPaidTxid,
   restorePayment,
   mappers: { userRow, sessionRow, planRow, subscriptionRow, paymentRow, mediaRow, messageRow, notificationRow, pushRow },
 };

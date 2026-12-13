@@ -820,7 +820,51 @@
     return sub;
   }
 
+  // Ao sair, mostra o código de acesso (permite copiar) para o usuário
+  // conseguir entrar de novo em "Entrar com meu código".
+  function showLogoutModal(code) {
+    document.querySelector('.modal.logout-modal')?.remove();
+    const modal = document.createElement('div');
+    modal.className = 'modal logout-modal';
+    modal.innerHTML = `
+      <div class="modal-card">
+        <div class="between" style="margin-bottom:12px">
+          <h2 style="font-size:22px">Antes de sair</h2>
+          <button class="icon-btn" data-close aria-label="Fechar">${icon('close')}</button>
+        </div>
+        <p class="small muted">Guarde seu código de acesso. Se quiser entrar de novo, use <strong>Entrar → Entrar com meu código</strong>.</p>
+        <div class="pix-code" style="margin-top:14px"><code>${escapeHtml(code)}</code></div>
+        <button class="btn block" data-copy type="button" style="margin-top:12px"><i class="fa-solid fa-copy" aria-hidden="true"></i> Copiar código</button>
+        <button class="btn ghost block" data-confirm type="button" style="margin-top:10px">Sair da conta</button>
+      </div>`;
+    document.body.appendChild(modal);
+    const close = () => modal.remove();
+    modal.querySelector('[data-close]').addEventListener('click', close);
+    modal.querySelector('[data-copy]').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code);
+        toast('Código copiado.', 'ok');
+      } catch {
+        toast('Não consegui copiar automaticamente.', 'error');
+      }
+    });
+    modal.querySelector('[data-confirm]').addEventListener('click', async () => {
+      try { await api('/api/auth/logout', { method: 'POST' }); } catch {}
+      location.href = '/';
+    });
+    modal.addEventListener('click', (event) => { if (event.target === modal) close(); });
+  }
+
   async function logout() {
+    let code = null;
+    try {
+      const data = await api('/api/account/access-code');
+      code = data && data.code;
+    } catch {}
+    if (code) {
+      showLogoutModal(code);
+      return;
+    }
     try { await api('/api/auth/logout', { method: 'POST' }); } catch {}
     location.href = '/';
   }
@@ -1100,8 +1144,7 @@
         }, 275);
       });
     });
-    const logoutBtn = $('[data-logout]');
-    if (logoutBtn) logoutBtn.addEventListener('click', logout);
+    for (const logoutBtn of $$('[data-logout]')) logoutBtn.addEventListener('click', logout);
     me().then((data) => {
       const dot = $('[data-chat-dot]');
       if (dot && data.unreadMessages) dot.classList.remove('hidden');

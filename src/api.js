@@ -195,6 +195,15 @@ router.get('/me', (req, res) => {
   });
 });
 
+// Código de acesso do usuário, mostrado antes de sair da conta.
+router.get('/account/access-code', requireAuth, async (req, res) => {
+  let code = null;
+  try {
+    code = await sync.latestPaidTxid(req.user.id);
+  } catch {}
+  res.json({ code: code || null });
+});
+
 router.put('/account', requireAuth, (req, res) => {
   const name = String(req.body?.name || '').trim();
   const phone = String(req.body?.phone || '').trim().slice(0, 30);
