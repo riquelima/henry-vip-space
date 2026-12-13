@@ -521,6 +521,7 @@
     for (const el of nodes) {
       if (el.classList.contains('reveal') || el.classList.contains('in')) continue;
       el.classList.add('reveal');
+      if (el.matches('.plan, .media-card, .admin-item, .stat')) el.classList.add('reveal-flat');
       el.style.transitionDelay = `${(i % 4) * 70}ms`;
       i += 1;
       revealIO.observe(el);
