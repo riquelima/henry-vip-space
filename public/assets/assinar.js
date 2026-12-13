@@ -1,0 +1,89 @@
+/* assinar — checkout público: paga o Pix, conta criada ao identificar */
+(() => {
+  'use strict';
+  const { $, $$, icon, api, money, escapeHtml, toast } = HV;
+
+  for (const el of $$('[data-icon]')) el.innerHTML = icon(el.dataset.icon);
+  const pixNote = $('[data-icon-pix]');
+  if (pixNote) pixNote.innerHTML = icon('pix');
+  for (const el of $$('.feature .fi[data-icon]')) el.innerHTML = icon(el.dataset.icon);
+
+  const params = new URLSearchParams(location.search);
+  let plans = [];
+  let selected = params.get('plan') || '';
+
+  function render() {
+    const wrap = $('#planList');
+    if (!plans.length) {
+      wrap.innerHTML = '<div class="empty-state"><strong>Nenhum plano ativo</strong>Fale com o Henry para liberar o acesso.</div>';
+      return;
+    }
+    if (!selected || !plans.some((p) => p.id === selected)) {
+      selected = plans[Math.min(1, plans.length - 1)].id;
+    }
+    wrap.innerHTML = plans
+      .map(
+        (p) => `
+        <div class="plan ${p.id === selected ? 'selected' : ''}" data-plan="${escapeHtml(p.id)}" role="button" tabindex="0" aria-pressed="${p.id === selected}">
+          ${p.badge ? `<span class="badge">${escapeHtml(p.badge)}</span>` : ''}
+          <span class="radio"></span>
+          <span class="plan-body">
+            <span class="plan-name">${escapeHtml(p.name)}</span>
+            <span class="plan-desc">${escapeHtml(p.description || `${p.days} dias de acesso`)}</span>
+          </span>
+          <span class="plan-price"><strong>${money(p.priceCents)}</strong><span>${p.days} dias</span></span>
+        </div>`,
+      )
+      .join('');
+    for (const el of $$('#planList .plan')) {
+      const choose = () => {
+        selected = el.dataset.plan;
+        render();
+      };
+      el.addEventListener('click', choose);
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); }
+      });
+    }
+    const btn = $('#checkoutBtn');
+    btn.disabled = false;
+    btn.textContent = 'Gerar Pix';
+  }
+
+  async function start() {
+    try {
+      const data = await api('/api/plans');
+      plans = data.plans || [];
+    } catch (error) {
+      $('#planError').textContent = error.message;
+    }
+    render();
+  }
+
+  $('#checkoutBtn').addEventListener('click', async () => {
+    if (!selected) return;
+    if (!$('#age').checked) {
+      toast('Confirma que você tem 18 anos ou mais para gerar o Pix.', 'error');
+      return;
+    }
+    const btn = $('#checkoutBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span> Gerando Pix...';
+    try {
+      const data = await api('/api/checkout', {
+        method: 'POST',
+        body: { planId: selected, ageConfirmed: true },
+      });
+      try {
+        localStorage.setItem('hv_last_txid', data.payment.txid);
+      } catch {}
+      location.href = `/pix?txid=${encodeURIComponent(data.payment.txid)}`;
+    } catch (error) {
+      toast(error.message, 'error');
+      btn.disabled = false;
+      btn.textContent = 'Gerar Pix';
+    }
+  });
+
+  start();
+})();

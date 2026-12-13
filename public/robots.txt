@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /admin
+Disallow: /vip
+Disallow: /chat
+Disallow: /conta
+Disallow: /pix
+Disallow: /api
+Allow: /

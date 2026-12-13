@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070609">
+  <title>Criar conta · Henry VIP Space</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="shell">
+    <div class="auth-page">
+      <div class="auth-top">
+        <a class="back-link" href="/" data-back>
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Voltar
+        </a>
+        <a class="brand" href="/"><span class="brand-mark">H</span></a>
+      </div>
+
+      <div class="auth-body">
+        <div class="auth-title">
+          <span class="eyebrow">Primeira vez aqui</span>
+          <h1>Cria tua<br>conta.</h1>
+          <p>Leva menos de um minuto. Depois é só escolher o plano e pagar com Pix.</p>
+        </div>
+
+        <form class="auth-form" id="registerForm" novalidate>
+          <div class="field">
+            <label for="name">Como te chamo?</label>
+            <input class="input" id="name" name="name" type="text" autocomplete="name" placeholder="Seu nome" minlength="2" required>
+          </div>
+          <div class="field">
+            <label for="email">E-mail</label>
+            <input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com" required>
+          </div>
+          <div class="field">
+            <label for="phone">WhatsApp <span class="tiny muted">(opcional)</span></label>
+            <input class="input" id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(00) 00000-0000">
+          </div>
+          <div class="field">
+            <label for="password">Senha</label>
+            <input class="input" id="password" name="password" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres" minlength="8" required>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="age" name="age">
+            <span>Confirmo que tenho <strong>18 anos ou mais</strong> e aceito consumir conteúdo adulto.</span>
+          </label>
+          <div id="formError" class="error-text" role="alert"></div>
+          <button class="btn block" type="submit" id="submitBtn">Criar conta</button>
+        </form>
+
+        <p class="auth-switch">Já tem conta? <a href="/entrar" id="switchLink">Entrar</a></p>
+      </div>
+    </div>
+  </div>
+  <script src="/assets/common.js" defer></script>
+  <script src="/assets/auth.js" defer></script>
+</body>
+</html>

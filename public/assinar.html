@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070609">
+  <title>Assinar · Henry VIP Space</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar solid">
+      <a class="back-link" href="/" style="display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)">
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        Voltar
+      </a>
+      <span class="brand"><span class="brand-mark">H</span></span>
+    </header>
+
+    <main class="page">
+      <div style="padding-top:18px">
+        <span class="eyebrow">Acesso VIP</span>
+        <h1 class="display" style="font-size:40px;margin-top:10px">Escolhe<br>teu acesso.</h1>
+        <p class="lead" style="margin-top:12px">Sem cadastro: escolhe o plano, paga no Pix e teu acesso é criado na hora. Pagamento único, sem fidelidade.</p>
+      </div>
+
+      <div class="section" style="padding-top:26px">
+        <div class="plan-list" id="planList">
+          <div class="skeleton" style="height:84px"></div>
+          <div class="skeleton" style="height:84px"></div>
+          <div class="skeleton" style="height:84px"></div>
+        </div>
+        <div id="planError" class="error-text" style="margin-top:12px"></div>
+        <label class="check" style="margin-top:16px">
+          <input type="checkbox" id="age">
+          <span>Confirmo que tenho <strong>18 anos ou mais</strong>.</span>
+        </label>
+        <button class="btn block" id="checkoutBtn" style="margin-top:14px" disabled>Gerar Pix</button>
+        <p class="tiny muted center" style="margin-top:10px"><span data-icon-pix></span> O QR Code será gerado na próxima tela.</p>
+      </div>
+
+      <section class="section">
+        <div class="card flat">
+          <div class="feature-list">
+            <div class="feature"><div class="fi" data-icon="video"></div><div><strong>Todos os vídeos e fotos</strong><p>Acesso completo enquanto a assinatura estiver ativa.</p></div></div>
+            <div class="feature"><div class="fi" data-icon="chat"></div><div><strong>Chat comigo</strong><p>Manda tua mensagem e eu respondo pelo painel.</p></div></div>
+            <div class="feature"><div class="fi" data-icon="bell"></div><div><strong>Notificações</strong><p>Aviso quando sair conteúdo novo.</p></div></div>
+            <div class="feature"><div class="fi" data-icon="shield"></div><div><strong>Acesso pessoal</strong><p>Conteúdo protegido, com marca d'água e sem download.</p></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="banner">
+          <div class="fi" data-icon="pix"></div>
+          <div><strong>Pagou, entrou</strong>Escaneia o QR ou copia o código no teu banco. Assim que o Pix é identificado, tua conta é criada e o acesso abre sozinho.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/assets/common.js" defer></script>
+  <script src="/assets/assinar.js" defer></script>
+</body>
+</html>

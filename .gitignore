@@ -1,0 +1,10 @@
+node_modules/
+.env
+data/
+storage/
+.vercel/
+*.log
+.DS_Store
+
+shots/
+.playwright-mcp/

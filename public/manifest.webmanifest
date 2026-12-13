@@ -1,0 +1,24 @@
+{
+  "name": "Henry VIP Space",
+  "short_name": "Henry VIP",
+  "id": "/vip",
+  "description": "Espaço exclusivo do Henry: vídeos, fotos e chat direto.",
+  "lang": "pt-BR",
+  "start_url": "/vip",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070609",
+  "theme_color": "#070609",
+  "categories": ["entertainment", "social"],
+  "shortcuts": [
+    { "name": "Espaço VIP", "url": "/vip" },
+    { "name": "Chat com Henry", "url": "/chat" },
+    { "name": "Minha conta", "url": "/conta" }
+  ],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

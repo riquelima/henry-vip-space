@@ -1,0 +1,144 @@
+'use strict';
+
+const path = require('node:path');
+const http = require('node:http');
+const express = require('express');
+const config = require('./config');
+require('./db');
+const { attachUser } = require('./auth');
+const apiRouter = require('./api');
+const { router: adminRouter } = require('./admin');
+const { setupChat } = require('./chat');
+const push = require('./push');
+const sync = require('./supabase-sync');
+
+push.init();
+// Espelha o estado atual no Supabase (tabelas hv_*) sem bloquear o boot.
+if (sync.isConfigured()) {
+  sync
+    .syncBootstrap()
+    .then((r) => console.log(`[supabase-sync] bootstrap: ${r.jobs || 0} registros sincronizados`))
+    .catch((error) => console.warn('[supabase-sync] bootstrap falhou:', error.message));
+}
+
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (config.isProd) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader(
+    'Content-Security-Policy',
+    [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "media-src 'self' blob:",
+      "font-src 'self' data:",
+      "connect-src 'self' ws: wss:",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+    ].join('; '),
+  );
+  next();
+});
+
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+app.use(attachUser);
+
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api')) res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
+app.use('/assets', express.static(path.join(config.publicDir, 'assets'), { maxAge: config.isProd ? '1h' : 0 }));
+app.use('/icons', express.static(path.join(config.publicDir, 'icons'), { maxAge: config.isProd ? '7d' : 0 }));
+// Font Awesome Free (self-hosted, vendor/)
+app.use('/vendor/fontawesome', express.static(path.join(config.publicDir, 'vendor', 'fontawesome'), { maxAge: config.isProd ? '7d' : 0 }));
+
+app.get('/favicon.svg', (req, res) => res.sendFile(path.join(config.publicDir, 'icons', 'mark.svg')));
+app.get('/robots.txt', (req, res) => res.type('text/plain').sendFile(path.join(config.publicDir, 'robots.txt')));
+app.get('/manifest.webmanifest', (req, res) =>
+  res.type('application/manifest+json').sendFile(path.join(config.publicDir, 'manifest.webmanifest')),
+);
+app.get('/sw.js', (req, res) => {
+  res.setHeader('Service-Worker-Allowed', '/');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.type('application/javascript').sendFile(path.join(config.publicDir, 'sw.js'));
+});
+
+const pages = {
+  '/': 'index.html',
+  '/entrar': 'entrar.html',
+  '/criar-conta': 'criar-conta.html',
+  '/assinar': 'assinar.html',
+  '/pix': 'pix.html',
+  '/vip': 'vip.html',
+  '/chat': 'chat.html',
+  '/conta': 'conta.html',
+  '/admin': 'admin.html',
+};
+
+app.get(Object.keys(pages), (req, res, next) => {
+  const protectedPage = ['/vip', '/chat', '/conta'].includes(req.path);
+  if (protectedPage && !req.user) {
+    return res.redirect(`/entrar?next=${encodeURIComponent(req.path)}`);
+  }
+  const file = pages[req.path];
+  if (!file) return next();
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(config.publicDir, file));
+});
+
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'Henry VIP Space' }));
+app.use('/api', apiRouter);
+app.use('/api', adminRouter);
+
+app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
+
+app.use((req, res) => {
+  if (req.method === 'GET' && req.accepts('html')) {
+    return res.status(404).sendFile(path.join(config.publicDir, '404.html'));
+  }
+  res.status(404).json({ error: 'Não encontrado.' });
+});
+
+// eslint-disable-next-line no-unused-vars
+app.use((error, req, res, next) => {
+  console.error('[error]', error.message);
+  const isMulter = error && error.name === 'MulterError';
+  const status = isMulter ? 400 : error.status || 500;
+  const message = isMulter
+    ? error.code === 'LIMIT_FILE_SIZE'
+      ? 'Arquivo grande demais (máximo 320 MB).'
+      : 'Falha no envio do arquivo.'
+    : error.message || 'Erro interno.';
+  if (req.path.startsWith('/api')) {
+    return res.status(status).json({ error: config.isProd && status === 500 ? 'Erro interno.' : message });
+  }
+  res.status(status).send(config.isProd ? 'Erro interno.' : `Erro: ${message}`);
+});
+
+// Local/VPS: servidor HTTP próprio + WebSocket do chat.
+// Vercel (serverless): exporta o app Express; o chat cai para o fallback REST.
+if (require.main === module) {
+  const server = http.createServer(app);
+  setupChat(server);
+  server.listen(config.port, () => {
+    console.log(`\n  Henry VIP Space`);
+    console.log(`  → http://localhost:${config.port}`);
+    console.log(`  → admin: ${config.adminEmail}`);
+    console.log(`  → painel: http://localhost:${config.port}/admin\n`);
+  });
+}
+
+module.exports = app;

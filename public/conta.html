@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070609">
+  <title>Minha conta · Henry VIP Space</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar solid">
+      <a class="brand" href="/vip"><span class="brand-mark">H</span><span class="brand-name"><strong>HENRY VIP</strong><span>Space</span></span></a>
+      <button class="icon-btn" data-logout aria-label="Sair">
+        <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <main class="page with-nav">
+      <div class="profile-head">
+        <span class="avatar" id="avatar">H</span>
+        <div>
+          <h1 id="userName">Carregando…</h1>
+          <p id="userEmail">—</p>
+        </div>
+      </div>
+
+      <section class="section" style="padding-top:22px">
+        <div class="card gold" id="subCard">
+          <div class="between">
+            <span class="eyebrow">Minha assinatura</span>
+            <span class="badge muted" id="subBadge">…</span>
+          </div>
+          <div id="subBody" style="margin-top:14px"></div>
+        </div>
+      </section>
+
+      <section class="section" style="padding-top:18px">
+        <div class="banner" id="pushBanner">
+          <div class="fi" data-icon="bell"></div>
+          <div style="flex:1"><strong>Notificações</strong>Receba avisos de conteúdo novo e respostas minhas.</div>
+          <button class="btn xs" id="pushBtn" type="button">Ativar</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>Meus dados</h2></div>
+        <form class="card flat form-grid" id="profileForm">
+          <div class="field"><label for="name">Nome</label><input class="input" id="name" name="name" autocomplete="name"></div>
+          <div class="field"><label for="phone">WhatsApp</label><input class="input" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000"></div>
+          <div class="field"><label for="emailView">E-mail</label><input class="input" id="emailView" disabled></div>
+          <button class="btn block sm" type="submit">Salvar alterações</button>
+        </form>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>Segurança</h2></div>
+        <form class="card flat form-grid" id="passwordForm">
+          <div class="field"><label for="current">Senha atual</label><input class="input" id="current" type="password" autocomplete="current-password"></div>
+          <div class="field"><label for="next">Nova senha</label><input class="input" id="next" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres"></div>
+          <button class="btn block sm ghost" type="submit">Trocar senha</button>
+        </form>
+      </section>
+
+      <section class="section">
+        <div class="card flat">
+          <a class="kv" href="/chat"><span>Chat com o Henry</span><strong><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></strong></a>
+          <a class="kv" href="/vip"><span>Meu espaço VIP</span><strong><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></strong></a>
+          <a class="kv" href="/admin" id="adminLink" hidden><span>Painel do administrador</span><strong><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></strong></a>
+          <div class="kv"><span>Termos e privacidade</span><strong>18+</strong></div>
+        </div>
+        <button class="btn ghost block" data-logout style="margin-top:14px">Sair da conta</button>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Navegação">
+    <a class="nav-item" data-nav="home" href="/">
+      <i class="fa-solid fa-house" aria-hidden="true"></i>
+      Início
+    </a>
+    <a class="nav-item" data-nav="vip" href="/vip">
+      <i class="fa-solid fa-crown" aria-hidden="true"></i>
+      VIP
+    </a>
+    <a class="nav-item" data-nav="chat" href="/chat">
+      <i class="fa-solid fa-message" aria-hidden="true"></i>
+      Chat
+      <span class="dot hidden" data-chat-dot></span>
+    </a>
+    <a class="nav-item" data-nav="conta" href="/conta">
+      <i class="fa-solid fa-user" aria-hidden="true"></i>
+      Conta
+    </a>
+  </nav>
+
+  <script src="/assets/common.js" defer></script>
+  <script src="/assets/conta.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070609">
+  <title>Chat com Henry · Henry VIP Space</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="shell chat-page">
+    <header class="chat-head">
+      <a class="icon-btn" href="/vip" aria-label="Voltar">
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+      </a>
+      <span class="avatar">H</span>
+      <div class="who">
+        <strong>Henry</strong>
+        <span><i class="online-dot" id="chatStatusDot"></i><span id="chatStatus">conectando…</span></span>
+      </div>
+      <span class="spacer"></span>
+      <a class="icon-btn" href="/assinar" aria-label="Assinar VIP">
+        <i class="fa-solid fa-crown" aria-hidden="true"></i>
+      </a>
+    </header>
+
+    <div class="chat-body" id="chatBody" aria-live="polite"></div>
+
+    <div class="chat-input-wrap">
+      <div class="chat-input">
+        <textarea id="chatText" rows="1" maxlength="2000" placeholder="Escreve pra mim…" aria-label="Mensagem"></textarea>
+        <button class="chat-send" id="sendBtn" aria-label="Enviar">
+          <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/assets/common.js" defer></script>
+  <script src="/assets/chat.js" defer></script>
+</body>
+</html>

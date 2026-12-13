@@ -1,0 +1,465 @@
+'use strict';
+
+const express = require('express');
+const { get, all, run, uid, nowIso, getSetting } = require('./db');
+const {
+  hashPassword,
+  checkPassword,
+  createSession,
+  destroySession,
+  setSessionCookie,
+  clearSessionCookie,
+  requireAuth,
+  activeSubscription,
+  isVip,
+  rateLimit,
+  publicUser,
+} = require('./auth');
+const {
+  makeToken,
+  verify,
+  canAccess,
+  posterUrl,
+  fileUrl,
+  sendMediaFile,
+  resolveMediaFile,
+  resolvePosterFile,
+} = require('./media');
+const pix = require('./pix');
+const push = require('./push');
+const sync = require('./supabase-sync');
+
+const router = express.Router();
+const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function bad(res, message, status = 400) {
+  return res.status(status).json({ error: message });
+}
+
+function mediaCard(row, userId) {
+  return {
+    id: row.id,
+    type: row.type,
+    title: row.title,
+    description: row.description,
+    duration: row.duration,
+    visibility: row.visibility,
+    createdAt: row.created_at,
+    posterUrl: posterUrl(row, userId),
+  };
+}
+
+function subscriptionSummary(userId) {
+  const sub = activeSubscription(userId);
+  if (!sub) return null;
+  const plan = sub.plan_id ? get('SELECT * FROM plans WHERE id = ?', sub.plan_id) : null;
+  return {
+    id: sub.id,
+    status: sub.status,
+    startedAt: sub.started_at,
+    expiresAt: sub.expires_at,
+    plan: plan ? { id: plan.id, name: plan.name, days: plan.days } : null,
+  };
+}
+
+// ------------------------------------------------------------------- site
+router.get('/site', (req, res) => {
+  res.json({
+    siteName: getSetting('site_name', 'Henry VIP Space'),
+    tagline: getSetting('site_tagline', ''),
+    vipBanner: getSetting('vip_banner', ''),
+    chatGreeting: getSetting('chat_greeting', ''),
+  });
+});
+
+router.get('/plans', (req, res) => {
+  const plans = all('SELECT * FROM plans WHERE active = 1 ORDER BY sort ASC, price_cents ASC');
+  res.json({
+    plans: plans.map((p) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      priceCents: p.price_cents,
+      days: p.days,
+      badge: p.badge,
+    })),
+  });
+});
+
+// ------------------------------------------------------------------- auth
+router.post('/auth/register', (req, res) => {
+  const ip = req.ip || 'unknown';
+  if (!rateLimit(`register:${ip}`, 8, 10 * 60_000)) return bad(res, 'Muitas tentativas. Tente novamente em alguns minutos.', 429);
+
+  const name = String(req.body?.name || '').trim();
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const phone = String(req.body?.phone || '').trim().slice(0, 30);
+  const password = String(req.body?.password || '');
+  const age = req.body?.ageConfirmed === true;
+
+  if (name.length < 2) return bad(res, 'Digite seu nome.');
+  if (!emailRe.test(email)) return bad(res, 'E-mail inválido.');
+  if (password.length < 8) return bad(res, 'A senha precisa ter pelo menos 8 caracteres.');
+  if (!age) return bad(res, 'É preciso confirmar que você tem 18 anos ou mais.');
+  if (get('SELECT id FROM users WHERE email = ?', email)) return bad(res, 'Este e-mail já está cadastrado.', 409);
+
+  const id = uid('usr_');
+  run(
+    'INSERT INTO users (id, name, email, phone, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    id,
+    name,
+    email,
+    phone || null,
+    hashPassword(password),
+    'user',
+    nowIso(),
+  );
+  run(
+    'INSERT INTO notifications (id, user_id, title, body, created_at) VALUES (?, ?, ?, ?, ?)',
+    uid('ntf_'),
+    id,
+    'Bem-vindo ao Espaço VIP',
+    'Sua conta foi criada. Assine para liberar todo o conteúdo exclusivo.',
+    nowIso(),
+  );
+  sync.syncUser(id).catch(() => {});
+  const token = createSession(id);
+  setSessionCookie(res, token);
+  const user = get('SELECT * FROM users WHERE id = ?', id);
+  res.status(201).json({ user: publicUser(user), isVip: false, subscription: null });
+});
+
+router.post('/auth/login', (req, res) => {
+  const ip = req.ip || 'unknown';
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  if (!emailRe.test(email) || !password) return bad(res, 'Informe e-mail e senha.');
+  if (!rateLimit(`login:${ip}:${email}`, 10, 10 * 60_000)) {
+    return bad(res, 'Muitas tentativas. Aguarde alguns minutos.', 429);
+  }
+  const user = get('SELECT * FROM users WHERE email = ?', email);
+  if (!user || !checkPassword(password, user.password_hash)) {
+    return bad(res, 'E-mail ou senha incorretos.', 401);
+  }
+  const token = createSession(user.id);
+  setSessionCookie(res, token);
+  res.json({
+    user: publicUser(user),
+    isVip: isVip(user),
+    subscription: subscriptionSummary(user.id),
+  });
+});
+
+router.post('/auth/logout', (req, res) => {
+  destroySession(req.sessionToken);
+  clearSessionCookie(res);
+  res.json({ ok: true });
+});
+
+router.get('/me', (req, res) => {
+  if (!req.user) return res.json({ user: null, isVip: false, subscription: null });
+  const unread = get(
+    "SELECT COUNT(*) AS n FROM messages WHERE user_id = ? AND sender = 'admin' AND read_at IS NULL",
+    req.user.id,
+  ).n;
+  res.json({
+    user: publicUser(req.user),
+    isVip: isVip(req.user),
+    subscription: subscriptionSummary(req.user.id),
+    unreadMessages: unread,
+    hasPush: get('SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id = ?', req.user.id).n > 0,
+  });
+});
+
+router.put('/account', requireAuth, (req, res) => {
+  const name = String(req.body?.name || '').trim();
+  const phone = String(req.body?.phone || '').trim().slice(0, 30);
+  if (name.length < 2) return bad(res, 'Digite seu nome.');
+  run('UPDATE users SET name = ?, phone = ? WHERE id = ?', name, phone || null, req.user.id);
+  res.json({ user: publicUser(get('SELECT * FROM users WHERE id = ?', req.user.id)) });
+});
+
+router.post('/account/password', requireAuth, (req, res) => {
+  const current = String(req.body?.current || '');
+  const next = String(req.body?.next || '');
+  if (next.length < 8) return bad(res, 'A nova senha precisa ter pelo menos 8 caracteres.');
+  if (!checkPassword(current, req.user.password_hash)) return bad(res, 'Senha atual incorreta.', 401);
+  run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(next), req.user.id);
+  res.json({ ok: true });
+});
+
+// Conta criada pelo Pix (e-mail interno @acesso.…): a senha é definida sem a atual.
+router.post('/account/password/set', requireAuth, (req, res) => {
+  if (!req.user.email.endsWith('@acesso.henryvip.space')) {
+    return bad(res, 'Use a troca de senha comum.', 403);
+  }
+  const next = String(req.body?.next || '');
+  if (next.length < 8) return bad(res, 'A nova senha precisa ter pelo menos 8 caracteres.');
+  run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(next), req.user.id);
+  res.json({ ok: true });
+});
+
+// Acesso pelo código do Pix (txid): entra na conta criada pelo pagamento.
+router.post('/auth/access', (req, res) => {
+  const ip = req.ip || 'unknown';
+  if (!rateLimit(`access:${ip}`, 10, 10 * 60_000)) return bad(res, 'Muitas tentativas. Aguarde alguns minutos.', 429);
+  const code = String(req.body?.code || req.body?.txid || '').trim().toUpperCase();
+  if (!code) return bad(res, 'Digite o código do Pix.');
+  const payment = pix.getPaymentByTxid(code);
+  if (!payment) return bad(res, 'Código não encontrado.', 404);
+  if (payment.status === 'pending') return bad(res, 'Esse Pix ainda não foi pago.', 400);
+  if (payment.status !== 'paid' || !payment.user_id) return bad(res, 'Esse código não libera acesso.', 403);
+  const token = createSession(payment.user_id);
+  setSessionCookie(res, token);
+  const user = get('SELECT * FROM users WHERE id = ?', payment.user_id);
+  res.json({
+    user: publicUser(user),
+    isVip: isVip(user),
+    subscription: subscriptionSummary(user.id),
+  });
+});
+
+// ------------------------------------------------------------------ media
+router.get('/gallery', (req, res) => {
+  const rows = all(
+    "SELECT * FROM media WHERE visibility = 'public' AND status = 'ready' ORDER BY sort DESC, created_at DESC LIMIT 12",
+  );
+  res.json({ items: rows.map((row) => mediaCard(row, 'anon')) });
+});
+
+router.get('/feed', requireAuth, (req, res) => {
+  const vip = isVip(req.user);
+  const rows = vip
+    ? all("SELECT * FROM media WHERE status = 'ready' ORDER BY sort DESC, created_at DESC LIMIT 200")
+    : all(
+        "SELECT * FROM media WHERE visibility = 'public' AND status = 'ready' ORDER BY sort DESC, created_at DESC LIMIT 200",
+      );
+  const lockedCount = vip
+    ? 0
+    : get("SELECT COUNT(*) AS n FROM media WHERE visibility = 'vip' AND status = 'ready'").n;
+  res.json({
+    vip,
+    subscription: subscriptionSummary(req.user.id),
+    items: rows.map((row) => mediaCard(row, req.user.id)),
+    lockedCount,
+  });
+});
+
+router.get('/media/:id/token', (req, res) => {
+  const media = get('SELECT * FROM media WHERE id = ? AND status = ?', req.params.id, 'ready');
+  if (!media) return bad(res, 'Conteúdo não encontrado.', 404);
+  if (!canAccess(req.user, media)) {
+    return bad(res, 'Assine o VIP para assistir.', 403);
+  }
+  const userId = req.user ? req.user.id : 'anon';
+  res.json({ url: fileUrl(media, userId), expiresIn: 3600, type: media.type });
+});
+
+router.get('/media/:id/poster', (req, res) => {
+  const payload = verify(req.query.t);
+  if (!payload || payload.s !== 'poster') return bad(res, 'Link inválido.', 403);
+  const media = get('SELECT * FROM media WHERE id = ?', payload.m);
+  if (!media || media.id !== req.params.id) return bad(res, 'Conteúdo não encontrado.', 404);
+  if (media.visibility === 'vip') {
+    if (!req.user || payload.u !== req.user.id || !isVip(req.user)) {
+      return bad(res, 'Acesso restrito.', 403);
+    }
+  }
+  const file =
+    media.type === 'photo'
+      ? resolveMediaFile(media)
+      : resolvePosterFile(media);
+  if (!file) return bad(res, 'Capa não encontrada.', 404);
+  sendMediaFile(req, res, file, media.type === 'photo' ? media.mime : 'image/jpeg');
+});
+
+router.get('/media/:id/file', (req, res) => {
+  const payload = verify(req.query.t);
+  if (!payload || payload.s !== 'file') return bad(res, 'Link inválido.', 403);
+  const media = get('SELECT * FROM media WHERE id = ? AND status = ?', payload.m, 'ready');
+  if (!media || media.id !== req.params.id) return bad(res, 'Conteúdo não encontrado.', 404);
+
+  if (media.visibility === 'vip') {
+    if (!req.user || payload.u !== req.user.id || !isVip(req.user)) {
+      return bad(res, 'Acesso restrito.', 403);
+    }
+  }
+
+  const file = resolveMediaFile(media);
+  if (!file) return bad(res, 'Arquivo não encontrado.', 404);
+
+  if (req.user && !req.headers.range) {
+    run(
+      'INSERT INTO media_views (media_id, user_id, created_at) VALUES (?, ?, ?)',
+      media.id,
+      req.user.id,
+      nowIso(),
+    );
+  }
+  sendMediaFile(req, res, file, media.mime);
+});
+
+// --------------------------------------------------------------- payments
+// Checkout público: paga o Pix → conta criada ao identificar o pagamento.
+// Quem já está logado renova na mesma conta.
+router.post('/checkout', async (req, res) => {
+  const planId = String(req.body?.planId || '');
+  const plan = get('SELECT * FROM plans WHERE id = ? AND active = 1', planId);
+  if (!plan) return bad(res, 'Plano indisponível.');
+  if (req.body?.ageConfirmed !== true) return bad(res, 'Confirme que você tem 18 anos ou mais.');
+
+  const ip = req.ip || 'unknown';
+  if (!rateLimit(`checkout:${ip}`, 10, 10 * 60_000)) {
+    return bad(res, 'Muitas tentativas. Aguarde alguns minutos.', 429);
+  }
+
+  pix.expireStalePayments();
+  const userId = req.user ? req.user.id : null;
+  const pending = userId
+    ? get(
+        `SELECT * FROM payments WHERE user_id = ? AND plan_id = ? AND status = 'pending' AND expires_at > ?
+          ORDER BY created_at DESC LIMIT 1`,
+        userId,
+        planId,
+        nowIso(),
+      )
+    : null;
+  if (pending) {
+    return res.json({
+      payment: pix.paymentSummary(pending),
+      qr: await pix.qrDataUrl(pending.pix_payload),
+    });
+  }
+
+  try {
+    const payment = await pix.createPayment(userId, planId);
+    res.status(201).json({
+      payment: {
+        id: payment.id,
+        txid: payment.txid,
+        amountCents: payment.amountCents,
+        status: 'pending',
+        provider: payment.provider,
+        pixPayload: payment.payload,
+        expiresAt: payment.expiresAt,
+        plan: { id: plan.id, name: plan.name, days: plan.days },
+      },
+      qr: payment.qr,
+    });
+  } catch (error) {
+    return bad(res, error.message || 'Não foi possível gerar o Pix.', error.status || 500);
+  }
+});
+
+// Polling público da tela do Pix (o txid longo é a prova de posse).
+// Ao identificar o pagamento: cria/loga a conta e libera o /vip.
+router.get('/payments/:txid', async (req, res) => {
+  pix.expireStalePayments();
+  let payment = pix.getPaymentByTxid(req.params.txid);
+  if (!payment) return bad(res, 'Pagamento não encontrado.', 404);
+
+  if (payment.status === 'pending' && payment.provider === 'efi') {
+    await pix.refreshPaymentFromEfi(payment);
+    payment = pix.getPaymentByTxid(req.params.txid);
+  }
+
+  let claimed = false;
+  if (payment.status === 'paid' && payment.user_id) {
+    const token = createSession(payment.user_id);
+    setSessionCookie(res, token);
+    claimed = true;
+  }
+
+  res.json({
+    payment: pix.paymentSummary(payment),
+    qr: payment.status === 'pending' ? await pix.qrDataUrl(payment.pix_payload) : null,
+    claimed,
+    isVip: payment.status === 'paid',
+  });
+});
+
+// ------------------------------------------------------------------- chat
+router.get('/chat/history', requireAuth, (req, res) => {
+  const rows = all('SELECT * FROM messages WHERE user_id = ? ORDER BY created_at ASC LIMIT 500', req.user.id);
+  run(
+    "UPDATE messages SET read_at = ? WHERE user_id = ? AND sender = 'admin' AND read_at IS NULL",
+    nowIso(),
+    req.user.id,
+  );
+  res.json({
+    greeting: getSetting('chat_greeting', ''),
+    messages: rows.map((row) => ({
+      id: row.id,
+      sender: row.sender,
+      body: row.body,
+      createdAt: row.created_at,
+      readAt: row.read_at,
+    })),
+  });
+});
+
+router.post('/chat/message', requireAuth, (req, res) => {
+  const body = String(req.body?.body || '').trim().slice(0, 2000);
+  if (!body) return bad(res, 'Escreva uma mensagem.');
+  if (!rateLimit(`chat:${req.user.id}`, 30, 60_000)) return bad(res, 'Calma aí! Aguarde um instante.', 429);
+  const id = uid('msg_');
+  run(
+    "INSERT INTO messages (id, user_id, sender, body, created_at) VALUES (?, ?, 'user', ?, ?)",
+    id,
+    req.user.id,
+    body,
+    nowIso(),
+  );
+  sync.syncMessage(id).catch(() => {});
+  const row = get('SELECT * FROM messages WHERE id = ?', id);
+  const message = { id: row.id, userId: row.user_id, sender: row.sender, body: row.body, createdAt: row.created_at };
+  try {
+    require('./chat').deliverToAdmins({
+      type: 'admin:new',
+      userId: req.user.id,
+      userName: req.user.name,
+      message,
+    });
+  } catch {
+    // ws opcional
+  }
+  res.status(201).json({ message });
+});
+
+// ------------------------------------------------------------------- push
+router.get('/push/key', (req, res) => {
+  res.json({ publicKey: push.getPublicKey() });
+});
+
+router.post('/push/subscribe', requireAuth, (req, res) => {
+  try {
+    push.saveSubscription(req.user.id, req.body?.subscription);
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    bad(res, error.message || 'Não foi possível ativar as notificações.');
+  }
+});
+
+router.post('/push/unsubscribe', requireAuth, (req, res) => {
+  const endpoint = String(req.body?.endpoint || '');
+  if (endpoint) push.removeSubscription(endpoint);
+  res.json({ ok: true });
+});
+
+// ---------------------------------------------------------- notifications
+router.get('/notifications', requireAuth, (req, res) => {
+  const rows = all(
+    `SELECT * FROM notifications WHERE user_id IS NULL OR user_id = ? ORDER BY created_at DESC LIMIT 40`,
+    req.user.id,
+  );
+  res.json({
+    items: rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      body: row.body,
+      createdAt: row.created_at,
+    })),
+  });
+});
+
+module.exports = router;

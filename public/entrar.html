@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070609">
+  <title>Entrar · Henry VIP Space</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="shell">
+    <div class="auth-page">
+      <div class="auth-top">
+        <a class="back-link" href="/" data-back>
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Voltar
+        </a>
+        <a class="brand" href="/"><span class="brand-mark">H</span></a>
+      </div>
+
+      <div class="auth-body">
+        <div class="auth-title">
+          <span class="eyebrow">Área do assinante</span>
+          <h1>Bem-vindo<br>de volta.</h1>
+          <p>Entra na tua conta para assistir ao conteúdo e falar comigo.</p>
+        </div>
+
+        <form class="auth-form" id="loginForm" novalidate>
+          <div class="field">
+            <label for="email">E-mail</label>
+            <input class="input" id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="voce@email.com" required>
+          </div>
+          <div class="field">
+            <label for="password">Senha</label>
+            <input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="Sua senha" minlength="8" required>
+          </div>
+          <div id="formError" class="error-text" role="alert"></div>
+          <button class="btn block" type="submit" id="submitBtn">Entrar</button>
+        </form>
+
+        <div class="divider" style="margin:26px 0 20px"></div>
+
+        <form class="auth-form" id="accessForm" novalidate>
+          <p class="small muted center">Pagou o Pix e trocou de aparelho?</p>
+          <div class="field">
+            <label for="accessCodeInput">Código de acesso do Pix</label>
+            <input class="input" id="accessCodeInput" type="text" autocapitalize="characters" autocomplete="off" placeholder="Ex.: HV8K2…">
+          </div>
+          <div id="accessError" class="error-text" role="alert"></div>
+          <button class="btn ghost block" type="submit" id="accessBtn">Entrar com meu código</button>
+        </form>
+
+        <p class="auth-switch">Ainda não assinou? <a href="/assinar" id="switchLink">Assinar com Pix</a></p>
+        <p class="hint center" style="margin-top:18px">Esqueceu a senha? Fale comigo pelo e-mail <a href="mailto:contato@henryvip.space" class="gold">contato@henryvip.space</a>.</p>
+      </div>
+    </div>
+  </div>
+  <script src="/assets/common.js" defer></script>
+  <script src="/assets/auth.js" defer></script>
+</body>
+</html>

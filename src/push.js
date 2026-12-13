@@ -1,0 +1,111 @@
+'use strict';
+
+const webpush = require('web-push');
+const { get, all, run, uid, nowIso, getSetting, setSetting } = require('./db');
+const { activeSubscription } = require('./auth');
+const sync = require('./supabase-sync');
+
+let publicKey = '';
+
+function init() {
+  let pub = getSetting('vapid_public');
+  let priv = getSetting('vapid_private');
+  if (!pub || !priv) {
+    const keys = webpush.generateVAPIDKeys();
+    pub = keys.publicKey;
+    priv = keys.privateKey;
+    setSetting('vapid_public', pub);
+    setSetting('vapid_private', priv);
+  }
+  publicKey = pub;
+  webpush.setVapidDetails('mailto:contato@henryvip.space', pub, priv);
+  return pub;
+}
+
+function saveSubscription(userId, sub) {
+  if (!sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) {
+    throw Object.assign(new Error('Inscrição de notificação inválida.'), { status: 400 });
+  }
+  run(
+    `INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth`,
+    uid('psh_'),
+    userId,
+    sub.endpoint,
+    sub.keys.p256dh,
+    sub.keys.auth,
+    nowIso(),
+  );
+  const row = get('SELECT * FROM push_subscriptions WHERE endpoint = ?', sub.endpoint);
+  if (row) sync.syncPush(row).catch(() => {});
+}
+
+function removeSubscription(endpoint) {
+  run('DELETE FROM push_subscriptions WHERE endpoint = ?', endpoint);
+  sync.deletePushByEndpoint(endpoint).catch(() => {});
+}
+
+async function sendToSubscription(row, payload) {
+  try {
+    await webpush.sendNotification(
+      { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
+      JSON.stringify(payload),
+      { TTL: 60 * 60 * 24 },
+    );
+    return true;
+  } catch (error) {
+    if (error.statusCode === 404 || error.statusCode === 410) {
+      removeSubscription(row.endpoint);
+    }
+    return false;
+  }
+}
+
+async function sendToUser(userId, payload) {
+  const rows = all('SELECT * FROM push_subscriptions WHERE user_id = ?', userId);
+  let sent = 0;
+  for (const row of rows) if (await sendToSubscription(row, payload)) sent++;
+  return sent;
+}
+
+async function sendToAll(payload, audience = 'all') {
+  let rows;
+  if (audience === 'subscribers') {
+    rows = all(
+      `SELECT DISTINCT p.* FROM push_subscriptions p
+        JOIN subscriptions s ON s.user_id = p.user_id
+       WHERE s.status = 'active' AND s.expires_at > ?`,
+      nowIso(),
+    );
+  } else {
+    rows = all('SELECT * FROM push_subscriptions');
+  }
+  let sent = 0;
+  for (const row of rows) if (await sendToSubscription(row, payload)) sent++;
+  return sent;
+}
+
+function subscriberCount() {
+  return get('SELECT COUNT(*) AS n FROM push_subscriptions').n;
+}
+
+function activeSubscriberPushCount() {
+  return get(
+    `SELECT COUNT(DISTINCT p.user_id) AS n FROM push_subscriptions p
+      JOIN subscriptions s ON s.user_id = p.user_id
+     WHERE s.status = 'active' AND s.expires_at > ?`,
+    nowIso(),
+  ).n;
+}
+
+module.exports = {
+  init,
+  getPublicKey: () => publicKey,
+  saveSubscription,
+  removeSubscription,
+  sendToUser,
+  sendToAll,
+  subscriberCount,
+  activeSubscriberPushCount,
+};

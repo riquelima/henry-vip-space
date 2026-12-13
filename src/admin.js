@@ -1,0 +1,639 @@
+'use strict';
+
+const express = require('express');
+const fs = require('node:fs');
+const path = require('node:path');
+const multer = require('multer');
+const mime = require('mime-types');
+const config = require('./config');
+const { get, all, run, uid, nowIso, getSetting, setSetting } = require('./db');
+const {
+  requireAdmin,
+  hashPassword,
+  checkPassword,
+  activeSubscription,
+  isVip,
+} = require('./auth');
+const {
+  posterUrl,
+  probe,
+  extractPoster,
+  transcodeToMp4,
+} = require('./media');
+const pix = require('./pix');
+const sync = require('./supabase-sync');
+const efi = require('./efi');
+const push = require('./push');
+const chat = require('./chat');
+
+const router = express.Router();
+
+// ------------------------------------------------------------------ upload
+const upload = multer({
+  dest: config.tmpDir,
+  limits: { fileSize: 320 * 1024 * 1024, files: 2 },
+  fileFilter: (req, file, cb) => {
+    if (file.fieldname === 'file') {
+      const mediaExt = /\.(mp4|webm|mov|m4v|avi|mkv|jpg|jpeg|png|webp|gif|avif)$/i.test(file.originalname || '');
+      const ok = /^(image|video)\//.test(file.mimetype) || mediaExt;
+      return cb(ok ? null : new Error('Envie uma imagem ou um vídeo.'), ok);
+    }
+    if (file.fieldname === 'poster') {
+      const ok = /^image\//.test(file.mimetype);
+      return cb(ok ? null : new Error('A capa precisa ser uma imagem.'), ok);
+    }
+    cb(new Error('Campo de arquivo inválido.'));
+  },
+});
+
+function cleanup(files = []) {
+  for (const f of files) {
+    if (!f) continue;
+    try {
+      fs.unlinkSync(f.path);
+    } catch {
+      // já removido
+    }
+  }
+}
+
+// ------------------------------------------------------- webhook Pix (público)
+// Efí (FBank): ?hmac=<EFI_WEBHOOK_HMAC>&ignorar= — nunca confia só no corpo:
+// a cobrança é relida na Efí (GET /v2/cob/:txid) antes de liberar.
+// Modo estático (sem Efí): header x-webhook-secret / ?secret= + status pago.
+router.post('/pix/webhook', async (req, res) => {
+  const efiCfg = efi.efiConfigFromEnv();
+  const received =
+    req.query.hmac || req.headers['x-webhook-secret'] || req.query.secret || '';
+  const secretOk =
+    efi.verifySecret(received, efiCfg.webhookHmac) ||
+    efi.verifySecret(received, config.webhookSecret);
+  if (!secretOk) {
+    return res.status(401).json({ error: 'Webhook não autorizado.' });
+  }
+
+  const body = req.body || {};
+  const notifyPaid = (userId) => {
+    if (!userId) return;
+    push
+      .sendToUser(userId, {
+        title: 'Assinatura ativada',
+        body: 'Seu Pix caiu! O Espaço VIP está liberado.',
+        url: '/vip',
+        tag: 'assinatura',
+      })
+      .catch(() => {});
+  };
+
+  // Eventos Efí: { pix: [{ txid, valor, endToEndId, pagador }] }
+  const events = efi.extractPixEvents(body).filter((e) => e.txid);
+  if (events.length) {
+    const processed = [];
+    let retry = false;
+    for (const event of events) {
+      const payment = pix.getPaymentByTxid(event.txid);
+      if (!payment) {
+        processed.push({ txid: event.txid, ok: false, error: 'not_found' });
+        continue;
+      }
+      if (payment.status === 'paid') {
+        processed.push({ txid: event.txid, ok: true, already: true });
+        continue;
+      }
+
+      if (efi.isEfiConfigured()) {
+        try {
+          const charge = await efi.getEfiClient().getCharge(event.txid);
+          const info = efi.paidChargeInfo(charge, event.endToEndId);
+          if (!info.paid) {
+            processed.push({ txid: event.txid, ok: false, error: 'not_paid' });
+            continue;
+          }
+          if (info.valorCents > 0 && info.valorCents !== payment.amount_cents) {
+            processed.push({ txid: event.txid, ok: false, error: 'amount_mismatch' });
+            retry = true;
+            continue;
+          }
+          const result = pix.confirmPayment(payment.id, 'efi-webhook', {
+            name: info.payerName || event.pagadorNome,
+          });
+          notifyPaid(result.userId);
+          processed.push({ txid: event.txid, ok: true, userId: result.userId });
+        } catch (error) {
+          processed.push({ txid: event.txid, ok: false, error: 'charge_lookup_failed' });
+          retry = true;
+        }
+      } else {
+        // Sem Efí configurada: aceita o evento como pago (modo estático).
+        const result = pix.confirmPayment(payment.id, 'webhook', { name: event.pagadorNome });
+        notifyPaid(result.userId);
+        processed.push({ txid: event.txid, ok: true, userId: result.userId });
+      }
+    }
+    return res.status(retry ? 500 : 200).json({ ok: !retry, processed });
+  }
+
+  // Formato legado (provedor genérico / modo estático)
+  const txid =
+    body.txid ||
+    body.payment?.txid ||
+    body.data?.txid ||
+    body.pix?.[0]?.endToEndId;
+  const rawStatus = String(
+    body.status || body.pix?.[0]?.status || body.payment?.status || body.data?.status || '',
+  ).toLowerCase();
+  const paid = ['paid', 'pago', 'concluida', 'concluída', 'completed', 'received', 'aprovado'].includes(rawStatus);
+
+  if (!txid) return res.status(400).json({ error: 'txid ausente.' });
+  const payment = pix.getPaymentByTxid(String(txid));
+  if (!payment) return res.status(404).json({ error: 'Cobrança não encontrada.' });
+
+  if (paid) {
+    const result = pix.confirmPayment(payment.id, 'webhook');
+    notifyPaid(result.userId);
+  }
+
+  res.json({ ok: true, txid, paid });
+});
+
+router.use('/admin', requireAdmin);
+
+// ------------------------------------------------------------------- stats
+router.get('/admin/stats', (req, res) => {
+  const activeSubs = get(
+    "SELECT COUNT(DISTINCT user_id) AS n FROM subscriptions WHERE status = 'active' AND expires_at > ?",
+    nowIso(),
+  ).n;
+  const revenue = get("SELECT COALESCE(SUM(amount_cents),0) AS n FROM payments WHERE status = 'paid'").n;
+  const revenue30 = get(
+    "SELECT COALESCE(SUM(amount_cents),0) AS n FROM payments WHERE status = 'paid' AND paid_at > ?",
+    new Date(Date.now() - 30 * 86400_000).toISOString(),
+  ).n;
+  const users = get("SELECT COUNT(*) AS n FROM users WHERE role = 'user'").n;
+  const mediaCount = get('SELECT COUNT(*) AS n FROM media').n;
+  const unread = get("SELECT COUNT(*) AS n FROM messages WHERE sender = 'user' AND read_at IS NULL").n;
+  const pendingPix = get("SELECT COUNT(*) AS n FROM payments WHERE status = 'pending'").n;
+
+  const recent = all(
+    `SELECT p.*, u.name AS user_name, u.email AS user_email, pl.name AS plan_name
+       FROM payments p LEFT JOIN users u ON u.id = p.user_id LEFT JOIN plans pl ON pl.id = p.plan_id
+      ORDER BY p.created_at DESC LIMIT 8`,
+  );
+
+  res.json({
+    activeSubs,
+    revenue,
+    revenue30,
+    users,
+    mediaCount,
+    unread,
+    pendingPix,
+    pushCount: push.subscriberCount(),
+    recentPayments: recent.map((p) => ({
+      id: p.id,
+      txid: p.txid,
+      status: p.status,
+      amountCents: p.amount_cents,
+      createdAt: p.created_at,
+      paidAt: p.paid_at,
+      userName: p.user_name || p.payer_name || 'Novo assinante',
+      userEmail: p.user_email,
+      planName: p.plan_name,
+    })),
+  });
+});
+
+// ------------------------------------------------------------------- plans
+router.get('/admin/plans', (req, res) => {
+  const plans = all('SELECT * FROM plans ORDER BY sort ASC, price_cents ASC');
+  res.json({
+    plans: plans.map((p) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      priceCents: p.price_cents,
+      days: p.days,
+      badge: p.badge,
+      active: Boolean(p.active),
+      sort: p.sort,
+    })),
+  });
+});
+
+router.patch('/admin/plans/:id', (req, res) => {
+  const plan = get('SELECT * FROM plans WHERE id = ?', req.params.id);
+  if (!plan) return res.status(404).json({ error: 'Plano não encontrado.' });
+  const b = req.body || {};
+  const name = b.name !== undefined ? String(b.name).trim().slice(0, 60) : plan.name;
+  const description = b.description !== undefined ? String(b.description).slice(0, 240) : plan.description;
+  const priceCents = b.priceCents !== undefined ? Math.max(100, Math.round(Number(b.priceCents))) : plan.price_cents;
+  const days = b.days !== undefined ? Math.max(1, Math.round(Number(b.days))) : plan.days;
+  const badge = b.badge !== undefined ? String(b.badge).slice(0, 30) || null : plan.badge;
+  const active = b.active !== undefined ? (b.active ? 1 : 0) : plan.active;
+  const sort = b.sort !== undefined ? Math.round(Number(b.sort)) : plan.sort;
+  if (!name) return res.status(400).json({ error: 'Nome inválido.' });
+  run(
+    'UPDATE plans SET name = ?, description = ?, price_cents = ?, days = ?, badge = ?, active = ?, sort = ? WHERE id = ?',
+    name, description, priceCents, days, badge, active, sort, plan.id,
+  );
+  sync.syncPlan(plan.id).catch(() => {});
+  res.json({ ok: true });
+});
+
+// ------------------------------------------------------------------- users
+router.get('/admin/users', (req, res) => {
+  const q = String(req.query.q || '').trim();
+  const like = `%${q}%`;
+  const rows = q
+    ? all(
+        "SELECT * FROM users WHERE role = 'user' AND (name LIKE ? OR email LIKE ?) ORDER BY created_at DESC LIMIT 200",
+        like, like,
+      )
+    : all("SELECT * FROM users WHERE role = 'user' ORDER BY created_at DESC LIMIT 200");
+
+  const items = rows.map((u) => {
+    const sub = activeSubscription(u.id);
+    const plan = sub?.plan_id ? get('SELECT name FROM plans WHERE id = ?', sub.plan_id) : null;
+    return {
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      phone: u.phone,
+      createdAt: u.created_at,
+      isVip: Boolean(sub),
+      expiresAt: sub?.expires_at || null,
+      planName: plan?.name || null,
+    };
+  });
+  res.json({ items, online: chat.onlineUserIds() });
+});
+
+// ---------------------------------------------------------------- payments
+router.get('/admin/payments', (req, res) => {
+  const rows = all(
+    `SELECT p.*, u.name AS user_name, u.email AS user_email, pl.name AS plan_name
+       FROM payments p LEFT JOIN users u ON u.id = p.user_id LEFT JOIN plans pl ON pl.id = p.plan_id
+      ORDER BY p.created_at DESC LIMIT 200`,
+  );
+  res.json({
+    items: rows.map((p) => ({
+      id: p.id,
+      txid: p.txid,
+      status: p.status,
+      amountCents: p.amount_cents,
+      createdAt: p.created_at,
+      paidAt: p.paid_at,
+      expiresAt: p.expires_at,
+      userName: p.user_name || p.payer_name || 'Novo assinante',
+      userEmail: p.user_email,
+      planName: p.plan_name,
+      provider: p.provider || 'static',
+    })),
+  });
+});
+
+router.post('/admin/payments/:id/confirm', (req, res) => {
+  const payment = get('SELECT * FROM payments WHERE id = ?', req.params.id);
+  if (!payment) return res.status(404).json({ error: 'Pagamento não encontrado.' });
+  try {
+    const result = pix.confirmPayment(payment.id, 'admin');
+    push
+      .sendToUser(result.userId || payment.user_id, {
+        title: 'Assinatura ativada',
+        body: 'Pagamento confirmado. O Espaço VIP está liberado!',
+        url: '/vip',
+        tag: 'assinatura',
+      })
+      .catch(() => {});
+    res.json({ ok: true, alreadyPaid: Boolean(result.alreadyPaid) });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+// ------------------------------------------------------------------- media
+router.get('/admin/media', (req, res) => {
+  const rows = all('SELECT * FROM media ORDER BY created_at DESC LIMIT 300');
+  res.json({
+    items: rows.map((row) => ({
+      id: row.id,
+      type: row.type,
+      title: row.title,
+      description: row.description,
+      mime: row.mime,
+      size: row.size,
+      duration: row.duration,
+      visibility: row.visibility,
+      status: row.status,
+      createdAt: row.created_at,
+      posterUrl: posterUrl(row, req.user.id),
+      views: get('SELECT COUNT(*) AS n FROM media_views WHERE media_id = ?', row.id).n,
+    })),
+  });
+});
+
+router.post(
+  '/admin/media',
+  upload.fields([{ name: 'file', maxCount: 1 }, { name: 'poster', maxCount: 1 }]),
+  async (req, res) => {
+    const file = req.files?.file?.[0];
+    const poster = req.files?.poster?.[0];
+    const tmpFiles = [file, poster].filter(Boolean);
+    let finalName = null;
+    let posterName = null;
+    try {
+      if (!file) return res.status(400).json({ error: 'Envie um arquivo.' });
+      const title = String(req.body?.title || '').trim().slice(0, 120);
+      if (!title) return res.status(400).json({ error: 'Dê um título ao conteúdo.' });
+      const description = String(req.body?.description || '').trim().slice(0, 500);
+      const visibility = req.body?.visibility === 'public' ? 'public' : 'vip';
+      const ext = path.extname(file.originalname || '').toLowerCase();
+      const isVideo = file.mimetype.startsWith('video/') || ['.mp4', '.webm', '.mov', '.m4v', '.avi', '.mkv'].includes(ext);
+      const isImage = file.mimetype.startsWith('image/') || ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'].includes(ext);
+      if (!isVideo && !isImage) return res.status(400).json({ error: 'Formato não suportado.' });
+
+      const id = uid('med_');
+      const info = await probe(file.path);
+      let finalMime;
+
+      if (isVideo) {
+        const keepAsIs =
+          file.mimetype === 'video/mp4' || file.mimetype === 'video/webm' ||
+          ['.mp4', '.webm'].includes(ext);
+        if (keepAsIs) {
+          const isWebm = file.mimetype === 'video/webm' || ext === '.webm';
+          const videoExt = isWebm ? '.webm' : '.mp4';
+          finalName = id + videoExt;
+          fs.renameSync(file.path, path.join(config.mediaDir, finalName));
+          finalMime = isWebm ? 'video/webm' : 'video/mp4';
+        } else {
+          finalName = id + '.mp4';
+          await transcodeToMp4(file.path, path.join(config.mediaDir, finalName));
+          finalMime = 'video/mp4';
+        }
+      } else {
+        const imageExt = ext || '.' + (mime.extension(file.mimetype) || 'jpg');
+        const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif'].includes(imageExt) ? imageExt : '.jpg';
+        finalName = id + safeExt;
+        fs.renameSync(file.path, path.join(config.mediaDir, finalName));
+        finalMime = file.mimetype;
+      }
+      tmpFiles.forEach((f) => {
+        try { if (fs.existsSync(f.path)) fs.unlinkSync(f.path); } catch {}
+      });
+
+      const finalPath = path.join(config.mediaDir, finalName);
+      const stat = fs.statSync(finalPath);
+      const finalInfo = isVideo ? await probe(finalPath) : info;
+
+      if (isVideo) {
+        if (poster) {
+          const pExt = path.extname(poster.originalname || '').toLowerCase();
+          const safe = ['.jpg', '.jpeg', '.png', '.webp'].includes(pExt) ? pExt : '.jpg';
+          posterName = id + safe;
+          fs.renameSync(poster.path, path.join(config.posterDir, posterName));
+        } else {
+          posterName = id + '.jpg';
+          const ok = await extractPoster(finalPath, path.join(config.posterDir, posterName));
+          if (!ok) posterName = null;
+        }
+      }
+
+      run(
+        `INSERT INTO media (id, type, title, description, file_path, poster_path, mime, size, duration, visibility, status, sort, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ready', 0, ?)`,
+        id,
+        isVideo ? 'video' : 'photo',
+        title,
+        description || null,
+        finalName,
+        posterName,
+        finalMime,
+        stat.size,
+        Number(finalInfo.duration || 0),
+        visibility,
+        nowIso(),
+      );
+      sync.syncMedia(id).catch(() => {});
+
+      res.status(201).json({ ok: true, id });
+    } catch (error) {
+      cleanup(tmpFiles);
+      if (finalName) {
+        try { fs.unlinkSync(path.join(config.mediaDir, finalName)); } catch {}
+      }
+      if (posterName) {
+        try { fs.unlinkSync(path.join(config.posterDir, posterName)); } catch {}
+      }
+      res.status(400).json({ error: error.message || 'Falha no upload.' });
+    }
+  },
+);
+
+router.patch('/admin/media/:id', (req, res) => {
+  const media = get('SELECT * FROM media WHERE id = ?', req.params.id);
+  if (!media) return res.status(404).json({ error: 'Conteúdo não encontrado.' });
+  const b = req.body || {};
+  const title = b.title !== undefined ? String(b.title).trim().slice(0, 120) : media.title;
+  const description = b.description !== undefined ? String(b.description).slice(0, 500) : media.description;
+  const visibility = b.visibility === 'public' ? 'public' : b.visibility === 'vip' ? 'vip' : media.visibility;
+  const sort = b.sort !== undefined ? Math.round(Number(b.sort)) : media.sort;
+  run(
+    'UPDATE media SET title = ?, description = ?, visibility = ?, sort = ? WHERE id = ?',
+    title, description, visibility, sort, media.id,
+  );
+  sync.syncMedia(media.id).catch(() => {});
+  res.json({ ok: true });
+});
+
+router.delete('/admin/media/:id', (req, res) => {
+  const media = get('SELECT * FROM media WHERE id = ?', req.params.id);
+  if (!media) return res.status(404).json({ error: 'Conteúdo não encontrado.' });
+  try { fs.unlinkSync(path.join(config.mediaDir, media.file_path)); } catch {}
+  if (media.poster_path) {
+    try { fs.unlinkSync(path.join(config.posterDir, media.poster_path)); } catch {}
+  }
+  run('DELETE FROM media_views WHERE media_id = ?', media.id);
+  run('DELETE FROM media WHERE id = ?', media.id);
+  sync.deleteMedia(media.id).catch(() => {});
+  res.json({ ok: true });
+});
+
+// -------------------------------------------------------------------- chat
+router.get('/admin/chats', (req, res) => {
+  const rows = all(`
+    SELECT u.id, u.name, u.email, u.created_at,
+      (SELECT body FROM messages m WHERE m.user_id = u.id ORDER BY m.created_at DESC LIMIT 1) AS last_body,
+      (SELECT created_at FROM messages m WHERE m.user_id = u.id ORDER BY m.created_at DESC LIMIT 1) AS last_at,
+      (SELECT COUNT(*) FROM messages m WHERE m.user_id = u.id AND m.sender = 'user' AND m.read_at IS NULL) AS unread
+    FROM users u WHERE u.role = 'user'
+    ORDER BY COALESCE(last_at, u.created_at) DESC
+    LIMIT 200
+  `);
+  const online = new Set(chat.onlineUserIds());
+  res.json({
+    items: rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      email: r.email,
+      createdAt: r.created_at,
+      lastMessage: r.last_body,
+      lastAt: r.last_at,
+      unread: r.unread,
+      online: online.has(r.id),
+    })),
+  });
+});
+
+router.get('/admin/chats/:userId/messages', (req, res) => {
+  const user = get("SELECT * FROM users WHERE id = ? AND role = 'user'", req.params.userId);
+  if (!user) return res.status(404).json({ error: 'Usuário não encontrado.' });
+  const rows = all('SELECT * FROM messages WHERE user_id = ? ORDER BY created_at ASC LIMIT 500', user.id);
+  run(
+    "UPDATE messages SET read_at = ? WHERE user_id = ? AND sender = 'user' AND read_at IS NULL",
+    nowIso(),
+    user.id,
+  );
+  chat.deliverToUser(user.id, { type: 'read', by: 'admin' });
+  res.json({
+    user: { id: user.id, name: user.name, email: user.email },
+    messages: rows.map((row) => ({
+      id: row.id,
+      sender: row.sender,
+      body: row.body,
+      createdAt: row.created_at,
+      readAt: row.read_at,
+    })),
+  });
+});
+
+router.post('/admin/chats/:userId/message', (req, res) => {
+  const user = get("SELECT * FROM users WHERE id = ? AND role = 'user'", req.params.userId);
+  if (!user) return res.status(404).json({ error: 'Usuário não encontrado.' });
+  const body = String(req.body?.body || '').trim().slice(0, 2000);
+  if (!body) return res.status(400).json({ error: 'Escreva uma mensagem.' });
+  const id = uid('msg_');
+  run(
+    "INSERT INTO messages (id, user_id, sender, body, created_at) VALUES (?, ?, 'admin', ?, ?)",
+    id, user.id, body, nowIso(),
+  );
+  sync.syncMessage(id).catch(() => {});
+  const row = get('SELECT * FROM messages WHERE id = ?', id);
+  const message = { id: row.id, userId: row.user_id, sender: row.sender, body: row.body, createdAt: row.created_at };
+  chat.deliverToUser(user.id, { type: 'message', message });
+  chat.deliverToAdmins({ type: 'admin:sent', userId: user.id, message });
+  push
+    .sendToUser(user.id, { title: 'Henry VIP', body, url: '/chat', tag: 'chat' })
+    .catch(() => {});
+  res.status(201).json({ message });
+});
+
+// ----------------------------------------------------------- notifications
+router.post('/admin/notifications', async (req, res) => {
+  const title = String(req.body?.title || '').trim().slice(0, 80);
+  const body = String(req.body?.body || '').trim().slice(0, 240);
+  const audience = String(req.body?.audience || 'subscribers');
+  const url = String(req.body?.url || '/vip').slice(0, 200);
+  if (!title || !body) return res.status(400).json({ error: 'Preencha título e mensagem.' });
+
+  let userId = null;
+  if (audience.startsWith('user:')) {
+    userId = audience.slice(5);
+    if (!get('SELECT id FROM users WHERE id = ?', userId)) {
+      return res.status(400).json({ error: 'Usuário inválido.' });
+    }
+  }
+  const ntfId = uid('ntf_');
+  run(
+    'INSERT INTO notifications (id, user_id, title, body, created_at) VALUES (?, ?, ?, ?, ?)',
+    ntfId, userId, title, body, nowIso(),
+  );
+  sync.syncNotification(ntfId).catch(() => {});
+
+  let sent = 0;
+  if (userId) sent = await push.sendToUser(userId, { title, body, url, tag: 'aviso' });
+  else sent = await push.sendToAll({ title, body, url, tag: 'aviso' }, audience === 'subscribers' ? 'subscribers' : 'all');
+
+  res.json({ ok: true, sent });
+});
+
+router.get('/admin/notifications', (req, res) => {
+  const rows = all('SELECT * FROM notifications ORDER BY created_at DESC LIMIT 50');
+  res.json({
+    items: rows.map((r) => ({
+      id: r.id,
+      userId: r.user_id,
+      title: r.title,
+      body: r.body,
+      createdAt: r.created_at,
+    })),
+  });
+});
+
+// ---------------------------------------------------------------- settings
+router.get('/admin/settings', (req, res) => {
+  const efiCfg = efi.efiConfigFromEnv();
+  const webhookHmac = efiCfg.webhookHmac || config.webhookSecret;
+  res.json({
+    siteName: getSetting('site_name', ''),
+    tagline: getSetting('site_tagline', ''),
+    vipBanner: getSetting('vip_banner', ''),
+    chatGreeting: getSetting('chat_greeting', ''),
+    pixKey: getSetting('pix_key', ''),
+    pixKeyType: getSetting('pix_key_type', 'aleatoria'),
+    pixName: getSetting('pix_name', ''),
+    pixCity: getSetting('pix_city', ''),
+    pixBank: getSetting('pix_bank', ''),
+    webhookUrl: `${config.appUrl.replace(/\/$/, '')}/api/pix/webhook?hmac=${webhookHmac}&ignorar=`,
+    webhookSecret: config.webhookSecret,
+    adminEmail: req.user.email,
+    efi: {
+      configured: efi.isEfiConfigured(),
+      env: efiCfg.sandbox ? 'homolog' : 'production',
+      pixKey: efiCfg.pixKey || '',
+      webhookSkipMtls: efiCfg.webhookSkipMtls,
+    },
+  });
+});
+
+router.put('/admin/settings', (req, res) => {
+  const b = req.body || {};
+  const map = {
+    site_name: 'siteName',
+    site_tagline: 'tagline',
+    vip_banner: 'vipBanner',
+    chat_greeting: 'chatGreeting',
+    pix_key: 'pixKey',
+    pix_key_type: 'pixKeyType',
+    pix_name: 'pixName',
+    pix_city: 'pixCity',
+    pix_bank: 'pixBank',
+  };
+  for (const [key, field] of Object.entries(map)) {
+    if (b[field] !== undefined) {
+      const value = String(b[field]).trim();
+      setSetting(key, value);
+      sync.syncSetting(key, value).catch(() => {});
+    }
+  }
+  res.json({ ok: true });
+});
+
+router.post('/admin/password', (req, res) => {
+  const current = String(req.body?.current || '');
+  const next = String(req.body?.next || '');
+  if (next.length < 8) return res.status(400).json({ error: 'A nova senha precisa ter pelo menos 8 caracteres.' });
+  const admin = get('SELECT * FROM users WHERE id = ?', req.user.id);
+  if (!checkPassword(current, admin.password_hash)) {
+    return res.status(401).json({ error: 'Senha atual incorreta.' });
+  }
+  run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(next), admin.id);
+  res.json({ ok: true });
+});
+
+// ------------------------------------------------------------------ health
+router.get('/admin/whoami', (req, res) => {
+  res.json({ user: { id: req.user.id, name: req.user.name, email: req.user.email, role: req.user.role } });
+});
+
+module.exports = { router, upload };
