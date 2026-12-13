@@ -844,6 +844,16 @@
     document.addEventListener('touchstart', preventPinch, { passive: false });
     document.addEventListener('touchmove', preventPinch, { passive: false });
     document.addEventListener('touchend', preventDoubleTapZoom, { passive: false });
+    document.addEventListener(
+      'dblclick',
+      (e) => {
+        const target = e.target;
+        const isEditable =
+          target && target.closest && target.closest('input, textarea, select, [contenteditable]');
+        if (!isEditable) e.preventDefault();
+      },
+      { passive: false },
+    );
   }
 
   function bootMotion() {

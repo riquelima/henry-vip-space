@@ -80,7 +80,7 @@
 
 /* sensação de app nativo (padrão North Live): toque sem callout/seleção,
    sem zoom acidental, sem elástico de rolagem e respiro nas laterais. */
-button, a, [role="button"], nav, header { touch-action: manipulation; -webkit-touch-callout: none; }
+button, a, [role="button"], nav, header, img, video { touch-action: pan-x pan-y; -webkit-touch-callout: none; }
 button, nav, [role="button"] { user-select: none; -webkit-user-select: none; }
 html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
 body { touch-action: pan-x pan-y; }
