@@ -52,11 +52,23 @@ function removeSubscription(endpoint) {
   sync.deletePushByEndpoint(endpoint).catch(() => {});
 }
 
+function unreadCount(userId) {
+  try {
+    return get(
+      "SELECT COUNT(*) AS n FROM messages WHERE user_id = ? AND sender = 'admin' AND read_at IS NULL",
+      userId,
+    ).n;
+  } catch {
+    return 0;
+  }
+}
+
 async function sendToSubscription(row, payload) {
   try {
+    const body = payload.badgeCount === undefined ? { ...payload, badgeCount: unreadCount(row.user_id) } : payload;
     await webpush.sendNotification(
       { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
-      JSON.stringify(payload),
+      JSON.stringify(body),
       { TTL: 60 * 60 * 24 },
     );
     return true;

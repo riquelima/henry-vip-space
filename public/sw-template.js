@@ -110,7 +110,13 @@ self.addEventListener('push', (event) => {
     vibrate: [18, 40, 18],
     data: { url: data.url || '/vip' },
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  const badgePromise =
+    typeof navigator !== 'undefined' &&
+    typeof navigator.setAppBadge === 'function' &&
+    typeof data.badgeCount === 'number'
+      ? navigator.setAppBadge(data.badgeCount).catch(() => {})
+      : Promise.resolve();
+  event.waitUntil(Promise.all([self.registration.showNotification(title, options), badgePromise]));
 });
 
 self.addEventListener('notificationclick', (event) => {

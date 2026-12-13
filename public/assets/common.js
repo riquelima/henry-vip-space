@@ -816,7 +816,38 @@
     registerSW, showUpdateBanner, getRegistration,
   };
 
+  // Trava de viewport iOS (padrão North Live): sem pinch-to-zoom, sem zoom de
+  // toque duplo acidental — a interface se comporta como app nativo.
+  function initIosViewportLock() {
+    const preventDefault = (e) => e.preventDefault();
+    const preventPinch = (e) => {
+      if (e.touches.length > 1) e.preventDefault();
+    };
+    let lastTouchEnd = 0;
+    const preventDoubleTapZoom = (e) => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) {
+        const target = e.target;
+        const isEditable =
+          target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable);
+        if (!isEditable) e.preventDefault();
+      }
+      lastTouchEnd = now;
+    };
+    document.addEventListener('gesturestart', preventDefault, { passive: false });
+    document.addEventListener('gesturechange', preventDefault, { passive: false });
+    document.addEventListener('gestureend', preventDefault, { passive: false });
+    document.addEventListener('touchstart', preventPinch, { passive: false });
+    document.addEventListener('touchmove', preventPinch, { passive: false });
+    document.addEventListener('touchend', preventDoubleTapZoom, { passive: false });
+  }
+
   function bootMotion() {
+    initIosViewportLock();
     registerSW().catch(() => {});
     initMotion();
     initInstallBanner();
