@@ -767,6 +767,58 @@
     location.href = '/';
   }
 
+  // ---------------------------------------------- feedback do navbar
+  // Som curto de toque (WebAudio) + vibração onde houver suporte. No iOS a
+  // vibração não existe para web apps; o som respeita a chave de silêncio.
+  let navAudioCtx = null;
+  function navAudio() {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return null;
+    try {
+      if (navigator.audioSession && navigator.audioSession.type !== 'ambient') {
+        navigator.audioSession.type = 'ambient';
+      }
+      if (!navAudioCtx || navAudioCtx.state === 'closed') navAudioCtx = new Ctor();
+    } catch {
+      return null;
+    }
+    return navAudioCtx;
+  }
+  function primeNavAudio() {
+    const ctx = navAudio();
+    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+  }
+  function playNavClick() {
+    const ctx = navAudio();
+    if (!ctx) return;
+    try {
+      if (ctx.state !== 'running') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      const tick = (type, f0, f1, peak, dur) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(f1, now + dur * 0.9);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.0015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.005);
+      };
+      tick('sine', 680, 240, 0.05, 0.02);
+      tick('triangle', 1600, 720, 0.02, 0.009);
+    } catch {}
+  }
+  function navFeedback() {
+    try {
+      if (navigator.vibrate) navigator.vibrate(12);
+    } catch {}
+    playNavClick();
+  }
+
   function initNav(active) {
     $$('.bottom-nav .nav-item').forEach((el) => {
       if (el.dataset.nav === active) el.classList.add('active');
@@ -951,7 +1003,9 @@
     let leaving = false;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     $$('.bottom-nav .nav-item').forEach((el) => {
+      el.addEventListener('pointerdown', primeNavAudio, { passive: true });
       el.addEventListener('click', (event) => {
+        navFeedback();
         const href = el.getAttribute('href');
         if (!href || href.startsWith('http') || href.startsWith('#')) return;
         el.classList.remove('rolling');
