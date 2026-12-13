@@ -44,6 +44,10 @@ const config = {
   adminEmail: (process.env.ADMIN_EMAIL || 'admin@henryvip.space').toLowerCase(),
   adminPassword: process.env.ADMIN_PASSWORD || 'HenryVip@2026',
   adminName: process.env.ADMIN_NAME || 'Henry Lima',
+  // ID fixo do admin espelhado: sem ele cada instância fria criaria um admin
+  // novo, a sessão não sincronizaria e o painel deslogaria ao trocar de
+  // instância. Com o id canônico, a sessão restaura como a dos assinantes.
+  adminUserId: process.env.ADMIN_USER_ID || '',
   dataDir: path.join(stateRoot, 'data'),
   storageDir: path.join(stateRoot, 'storage'),
   mediaDir: path.join(stateRoot, 'storage', 'media'),

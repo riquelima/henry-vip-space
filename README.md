@@ -136,6 +136,7 @@ WEBHOOK_SECRET=<segredo do webhook Pix>
 ADMIN_EMAIL=login@henryspace.com
 ADMIN_PASSWORD=<senha inicial>
 ADMIN_NAME=Henry Lima
+ADMIN_USER_ID=<id fixo do admin no espelho — mantém a sessão do painel entre instâncias>
 ```
 
 ## Ícones (Font Awesome)

@@ -222,7 +222,7 @@ if (!adminExists) {
   } else {
     run(
       'INSERT INTO users (id, name, email, phone, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      uid('usr_'),
+      config.adminUserId || uid('usr_'),
       config.adminName,
       config.adminEmail,
       null,
