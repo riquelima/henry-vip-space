@@ -86,6 +86,25 @@
           <div class="stat"><div class="stat-label">Mensagens</div><div class="stat-value" id="statUnread">—</div><div class="stat-sub">não lidas no chat</div></div>
         </div>
 
+        <div class="stat-grid" style="margin-top:12px;grid-template-columns:1fr">
+          <div class="stat">
+            <div class="between"><div class="stat-label">Receita · últimos 14 dias</div><div class="tiny muted" id="chartRevenueSum">—</div></div>
+            <div class="mini-bars" id="chartRevenue"></div>
+          </div>
+          <div class="stat">
+            <div class="between"><div class="stat-label">Novos assinantes · 14 dias</div><div class="tiny muted" id="chartUsersSum">—</div></div>
+            <div class="mini-bars" id="chartUsers"></div>
+          </div>
+          <div class="stat">
+            <div class="between"><div class="stat-label">Online agora</div><span class="badge green" id="onlineNow">0</span></div>
+            <div class="tiny muted">usuários conectados no app/chat</div>
+          </div>
+          <div class="stat">
+            <div class="between"><div class="stat-label">Vencem em 7 dias</div><span class="badge" id="expiringSoon">0</span></div>
+            <div class="tiny muted">renovações próximas</div>
+          </div>
+        </div>
+
         <div class="section" style="padding-top:24px">
           <div class="section-head" style="margin-bottom:10px"><h2 style="font-size:20px">Últimos Pix</h2><button class="btn xs ghost" data-goto="subs">Ver todos</button></div>
           <div class="admin-list" id="recentPayments"><div class="skeleton" style="height:64px"></div></div>

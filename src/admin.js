@@ -201,6 +201,24 @@ router.get('/admin/stats', (req, res) => {
   const mediaCount = get('SELECT COUNT(*) AS n FROM media').n;
   const unread = get("SELECT COUNT(*) AS n FROM messages WHERE sender = 'user' AND read_at IS NULL").n;
   const pendingPix = get("SELECT COUNT(*) AS n FROM payments WHERE status = 'pending'").n;
+  const dayKeys = Array.from({ length: 14 }, (_, i) =>
+    new Date(Date.now() - (13 - i) * 86400_000).toISOString().slice(0, 10),
+  );
+  const series = dayKeys.map((day) => ({
+    day,
+    users: get("SELECT COUNT(*) AS n FROM users WHERE role = 'user' AND substr(created_at,1,10) = ?", day).n,
+    revenue: get(
+      "SELECT COALESCE(SUM(amount_cents),0) AS n FROM payments WHERE status = 'paid' AND substr(COALESCE(paid_at,created_at),1,10) = ?",
+      day,
+    ).n,
+    messages: get('SELECT COUNT(*) AS n FROM messages WHERE substr(created_at,1,10) = ?', day).n,
+  }));
+  const online = chat.onlineUserIds().length;
+  const expiring = get(
+    "SELECT COUNT(DISTINCT user_id) AS n FROM subscriptions WHERE status = 'active' AND expires_at > ? AND expires_at < ?",
+    nowIso(),
+    new Date(Date.now() + 7 * 86400_000).toISOString(),
+  ).n;
 
   const recent = all(
     `SELECT p.*, u.name AS user_name, u.email AS user_email, pl.name AS plan_name
@@ -216,6 +234,9 @@ router.get('/admin/stats', (req, res) => {
     mediaCount,
     unread,
     pendingPix,
+    series,
+    online,
+    expiring,
     pushCount: push.subscriberCount(),
     recentPayments: recent.map((p) => ({
       id: p.id,
@@ -297,6 +318,19 @@ router.get('/admin/users', (req, res) => {
     };
   });
   res.json({ items, online: chat.onlineUserIds() });
+});
+
+// Exclui o assinante do banco (sessões, assinaturas, mensagens e favoritos
+// caem junto por cascade) e remove o espelho no Supabase.
+router.delete('/admin/users/:id', async (req, res) => {
+  const user = get("SELECT * FROM users WHERE id = ? AND role = 'user'", req.params.id);
+  if (!user) return res.status(404).json({ error: 'Assinante não encontrado.' });
+  run('DELETE FROM users WHERE id = ?', user.id);
+  try {
+    await sync.remove('hv_sessions', 'user_id', user.id);
+    await sync.remove('hv_users', 'id', user.id);
+  } catch {}
+  res.json({ ok: true });
 });
 
 // ---------------------------------------------------------------- payments

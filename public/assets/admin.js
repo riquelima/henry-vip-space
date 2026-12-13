@@ -77,6 +77,17 @@
   for (const goto of $$('[data-goto]')) goto.addEventListener('click', () => go(goto.dataset.goto));
 
   // ================================================================= stats
+  function renderMiniBars(el, series, key, fmt) {
+    if (!el) return;
+    const max = Math.max(1, ...series.map((d) => d[key] || 0));
+    el.innerHTML = series
+      .map(
+        (d) =>
+          `<span class="mini-bar" title="${d.day}: ${fmt(d[key] || 0)}"><i style="height:${Math.max(2, Math.round(((d[key] || 0) / max) * 100))}%"></i><em>${d.day.slice(8)}</em></span>`,
+      )
+      .join('');
+  }
+
   async function loadStats() {
     try {
       const s = await api('/api/admin/stats');
@@ -87,6 +98,13 @@
       $('#statMedia').textContent = s.mediaCount;
       $('#statPending').textContent = s.pendingPix;
       $('#statUnread').textContent = s.unread;
+      if ($('#onlineNow')) $('#onlineNow').textContent = String(s.online || 0);
+      if ($('#expiringSoon')) $('#expiringSoon').textContent = String(s.expiring || 0);
+      const series = s.series || [];
+      renderMiniBars($('#chartRevenue'), series, 'revenue', (n) => money(n));
+      renderMiniBars($('#chartUsers'), series, 'users', (n) => String(n));
+      if ($('#chartRevenueSum')) $('#chartRevenueSum').textContent = money(series.reduce((a, d) => a + (d.revenue || 0), 0));
+      if ($('#chartUsersSum')) $('#chartUsersSum').textContent = String(series.reduce((a, d) => a + (d.users || 0), 0));
       $('#pushStats').textContent = `${s.pushCount} dispositivo(s) com notificações ativas.`;
       renderPayments(s.recentPayments, $('#recentPayments'), false);
     } catch (error) {
@@ -219,17 +237,32 @@
               (u) => `<div class="admin-item">
                 <span class="avatar dark">${escapeHtml(initial(u.name))}</span>
                 <div class="ai-body">
-                  <div class="ai-title">${escapeHtml(u.name)} ${u.isVip ? '<span class="chip gold" style="height:18px;font-size:8px">VIP</span>' : ''}</div>
+                  <div class="ai-title">${escapeHtml(u.name)} <span class="presence-dot${state.online.has(u.id) ? ' on' : ''}"></span> ${u.isVip ? '<span class="chip gold" style="height:18px;font-size:8px">VIP</span>' : ''}</div>
                   <div class="ai-sub">${escapeHtml(u.email)}</div>
                   <div class="ai-sub">${u.isVip ? `até ${dateBR(u.expiresAt)} · ${escapeHtml(u.planName || 'VIP')}` : 'sem assinatura'}</div>
                 </div>
-                <div class="actions"><button class="btn xs ghost" data-chat-user="${u.id}">Chat</button></div>
+                <div class="actions"><button class="btn xs ghost" data-chat-user="${u.id}">Chat</button><button class="btn xs danger" data-del-user="${u.id}" data-user-name="${escapeHtml(u.name)}">Excluir</button></div>
               </div>`,
             )
             .join('')
         : '<div class="empty-state" style="padding:26px"><strong>Ninguém por aqui</strong>Nenhum usuário encontrado.</div>';
       for (const btn of $$('[data-chat-user]', list)) {
         btn.addEventListener('click', () => { go('chat'); setTimeout(() => openChat(btn.dataset.chatUser), 60); });
+      }
+      for (const btn of $$('[data-del-user]', list)) {
+        btn.addEventListener('click', async () => {
+          if (!confirm(`Excluir o assinante ${btn.dataset.userName}? Isso remove a conta e a assinatura do banco.`)) return;
+          btn.disabled = true;
+          try {
+            await api(`/api/admin/users/${encodeURIComponent(btn.dataset.delUser)}`, { method: 'DELETE' });
+            toast('Assinante excluído.', 'ok');
+            loadUsers($('#userSearch').value.trim());
+            loadStats();
+          } catch (error) {
+            toast(error.message, 'error');
+            btn.disabled = false;
+          }
+        });
       }
       fillNotifyUsers();
     } catch (error) { toast(error.message, 'error'); }
