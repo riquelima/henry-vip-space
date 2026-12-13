@@ -200,13 +200,15 @@ ul { margin: 0; padding: 0; list-style: none; }
 .brand-name span { font-size: 9px; letter-spacing: 0.32em; color: var(--gold); text-transform: uppercase; margin-top: 4px; }
 
 .topbar {
-  position: sticky; top: 0; z-index: 50;
+  position: fixed; top: 0; left: 0; right: 0; margin-inline: auto;
+  width: min(100%, 448px); z-index: 80;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 14px 20px 12px;
-  background: linear-gradient(180deg, rgba(7, 6, 9, 0.94), rgba(7, 6, 9, 0.72) 70%, transparent);
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 12px;
+  background: linear-gradient(180deg, rgba(21, 17, 34, 0.95), rgba(21, 17, 34, 0.72) 70%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
+.shell:has(> .topbar) { padding-top: calc(66px + env(safe-area-inset-top, 0px)); }
 .topbar.solid { background: rgba(7, 6, 9, 0.9); border-bottom: 1px solid var(--line); }
 .topbar .btn-mini { height: 36px; padding: 0 16px; font-size: 13px; }
 .icon-btn {
