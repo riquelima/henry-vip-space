@@ -69,7 +69,9 @@ app.use('/vendor/fontawesome', express.static(path.join(config.publicDir, 'vendo
 app.use('/vendor/gsap', express.static(path.join(config.publicDir, 'vendor', 'gsap'), { maxAge: config.isProd ? '7d' : 0 }));
 app.use('/vendor/fonts', express.static(path.join(config.publicDir, 'vendor', 'fonts'), { maxAge: config.isProd ? '7d' : 0 }));
 
-app.get('/favicon.svg', (req, res) => res.sendFile(path.join(config.publicDir, 'icons', 'mark.svg')));
+app.get('/favicon.svg', (req, res) => res.type('image/png').sendFile(path.join(config.publicDir, 'icons', 'favicon-32.png')));
+app.get('/favicon.ico', (req, res) => res.type('image/png').sendFile(path.join(config.publicDir, 'icons', 'favicon-32.png')));
+app.get('/og-image.jpg', (req, res) => res.sendFile(path.join(config.publicDir, 'og-image.jpg')));
 app.get('/robots.txt', (req, res) => res.type('text/plain').sendFile(path.join(config.publicDir, 'robots.txt')));
 app.get('/manifest.webmanifest', (req, res) =>
   res.type('application/manifest+json').sendFile(path.join(config.publicDir, 'manifest.webmanifest')),

@@ -79,9 +79,16 @@
         localStorage.setItem('hv_last_txid', payment.txid);
       } catch {}
       if (!redirectTimer) {
+        // Splash de boas-vindas: logo + carregamento por ~3s e entra no VIP.
+        const splash = $('#welcomeSplash');
+        if (splash) {
+          splash.classList.remove('hidden');
+          splash.classList.add('run');
+        }
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         redirectTimer = setTimeout(() => {
           location.href = '/vip';
-        }, 2600);
+        }, reduced ? 900 : 3000);
       }
     } else if (payment.status === 'expired') {
       clearInterval(timer);
@@ -138,5 +145,12 @@
     $('#copyOk')?.classList.remove('hidden');
   });
   $('#copyAccessBtn').addEventListener('click', () => copyText($('#accessCode').textContent || '', 'Código de acesso copiado.'));
+  $('#welcomeSplash')?.addEventListener('click', () => {
+    if (redirectTimer) {
+      clearTimeout(redirectTimer);
+      redirectTimer = null;
+    }
+    location.href = '/vip';
+  });
   start();
 })();

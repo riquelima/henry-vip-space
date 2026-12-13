@@ -995,6 +995,18 @@ body:has(.sticky-cta) .install-banner { bottom: calc(188px + var(--safe-bottom))
 .online-mini { width: 7px; height: 7px; border-radius: 50%; background: var(--muted-2); }
 .online-mini.on { background: var(--green); box-shadow: 0 0 7px rgba(111, 214, 160, 0.6); }
 
+/* Logo oficial (arquivo logo do projeto) em todos os cabeçalhos com marca */
+.brand-mark {
+  background-image: url("/icons/icon-512.png");
+  background-size: cover;
+  background-position: center;
+  background-color: transparent;
+  font-size: 0;
+  overflow: hidden;
+  border: 0;
+}
+.brand-mark--logo svg { display: none; }
+
 /* ------------------------------------------------------------ age gate */
 .gate-seal {
   position: relative;
@@ -1020,6 +1032,49 @@ body:has(.sticky-cta) .install-banner { bottom: calc(188px + var(--safe-bottom))
   font-size: 11px; color: var(--muted-2);
 }
 .gate-foot .fa-solid { font-size: 12px; }
+
+/* ----------------------------------------------------- welcome splash */
+.welcome-splash {
+  position: fixed; inset: 0; z-index: 400;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 24px; text-align: center; cursor: pointer;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 32%, rgba(147, 51, 234, 0.28), transparent 70%),
+    radial-gradient(ellipse 45% 32% at 82% 78%, rgba(170, 2, 102, 0.18), transparent 70%),
+    var(--bg);
+}
+.welcome-splash.hidden { display: none !important; }
+.welcome-logo {
+  width: min(210px, 52vw); height: auto;
+  filter: drop-shadow(0 24px 60px rgba(147, 51, 234, 0.45));
+  animation: welcome-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.welcome-title {
+  font-family: var(--serif); font-weight: 500;
+  font-size: clamp(28px, 8vw, 38px); line-height: 1.12;
+  margin: 4px 0 0;
+  animation: welcome-in 0.8s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.welcome-title em { font-style: italic; color: var(--rose); }
+.welcome-sub {
+  color: var(--muted); font-size: 14px; margin: 0;
+  animation: welcome-in 0.8s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.welcome-bar {
+  width: min(240px, 64vw); height: 4px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12); overflow: hidden; margin-top: 12px;
+}
+.welcome-bar i {
+  display: block; height: 100%; width: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--rose));
+  transform: scaleX(0); transform-origin: left; border-radius: 999px;
+}
+.welcome-splash.run .welcome-bar i { animation: welcome-load 2.2s 0.35s linear forwards; }
+@keyframes welcome-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes welcome-load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* --------------------------------------------------------- motion/reveal */
 .reveal {
