@@ -10,48 +10,261 @@
   const year = $('#year');
   if (year) year.textContent = new Date().getFullYear();
 
-  // ------------------------------------------------------------- 3D gallery
-  const ring = $('#ring');
+  // ------------------------------------------------- viral cuts (hyperframe)
+  // Cortes rápidos de vídeos/fotos públicos: vídeo tocando no centro,
+  // laterais em 3D, barras estilo stories e palavra cinética por corte.
   const stage = $('#stage3d');
-  const fallback = [
-    { title: 'Bastidores', icon: 'video' },
-    { title: 'Ensaios', icon: 'photo' },
-    { title: 'Exclusivo', icon: 'spark' },
-    { title: 'Só meu', icon: 'heart' },
-    { title: 'Vídeos', icon: 'play' },
-    { title: 'VIP', icon: 'crown' },
+  const deck = $('#viralDeck');
+  const mainSlot = $('#viralMain');
+  const prevSlot = $('#viralPrev');
+  const nextSlot = $('#viralNext');
+  const barsWrap = $('#viralBars');
+  const wordEl = $('#viralWord');
+  const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const FALLBACK = [
+    { title: 'bastidores', ph: 'ph-a', icon: 'video' },
+    { title: 'sem corte', ph: 'ph-b', icon: 'play' },
+    { title: 'só meu', ph: 'ph-c', icon: 'heart' },
+    { title: 'exclusivo', ph: 'ph-d', icon: 'spark' },
+    { title: 'direto comigo', ph: 'ph-e', icon: 'chat' },
+    { title: 'vem pro VIP', ph: 'ph-f', icon: 'crown' },
   ];
 
-  function buildRing(items) {
-    if (!ring) return;
-    const list = items.length >= 3 ? items.slice(0, 8) : fallback;
-    const n = list.length;
-    ring.style.setProperty('--step', `${360 / n}deg`);
-    ring.style.setProperty('--radius', `${n <= 4 ? 175 : n <= 6 ? 215 : 240}px`);
-    ring.innerHTML = list
-      .map((item, i) => {
-        const isMedia = Boolean(item.id);
-        const label = escapeHtml(item.title || 'Henry VIP');
-        const iconName = item.type === 'video' ? 'play' : item.type === 'photo' ? 'photo' : item.icon || 'spark';
-        if (isMedia) {
-          return `<div class="gcard" style="--i:${i}">
-            <img src="${escapeHtml(item.posterUrl)}" alt="${label}" loading="lazy" draggable="false">
-            <div class="gcard-shade"></div>
-            <div class="gcard-label">${icon(iconName)} ${label}</div>
-          </div>`;
-        }
-        return `<div class="gcard placeholder" style="--i:${i}">
-          <span class="mono">H</span>
-          <div class="gcard-shade"></div>
-          <div class="gcard-label">${icon(iconName)} ${label}</div>
-        </div>`;
-      })
-      .join('');
+  let items = FALLBACK;
+  let idx = 0;
+  let paused = false;
+  let segmentTween = null;
+  let tokenCache = new Map();
+  let swiped = false;
+
+  function cutDuration(item) {
+    if (!item || !item.id) return 2.4;
+    return item.type === 'video' ? 2.9 : 2.2;
   }
 
-  buildRing([]);
-  if (stage) {
-    stage.addEventListener('click', () => stage.classList.toggle('paused'));
+  async function tokenFor(item) {
+    if (!item || !item.id) return null;
+    if (tokenCache.has(item.id)) return tokenCache.get(item.id);
+    try {
+      const data = await api(`/api/media/${encodeURIComponent(item.id)}/token`);
+      tokenCache.set(item.id, data.url);
+      return data.url;
+    } catch {
+      return null;
+    }
+  }
+
+  function captionFor(item) {
+    const iconName = item.type === 'video' ? 'play' : item.type === 'photo' ? 'photo' : item.icon || 'spark';
+    return `<span class="viral-shade"></span><span class="viral-caption">${icon(iconName)} ${escapeHtml(item.title || 'Henry VIP')}</span>`;
+  }
+
+  function fillSlot(slot, item, asVideo) {
+    if (!slot) return;
+    slot.innerHTML = '';
+    if (!item) return;
+    if (!item.id) {
+      slot.innerHTML = `<div class="viral-fallback ${escapeHtml(item.ph || 'ph-a')}"><span class="viral-fallback-icon">${icon(item.icon || 'spark')}</span></div>${captionFor(item)}`;
+      return;
+    }
+    if (asVideo && item.type === 'video') {
+      const video = document.createElement('video');
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.setAttribute('playsinline', '');
+      video.setAttribute('preload', 'metadata');
+      video.setAttribute('disablePictureInPicture', '');
+      video.className = 'viral-media';
+      slot.appendChild(video);
+      slot.insertAdjacentHTML('beforeend', captionFor(item));
+      tokenFor(item).then((url) => {
+        if (!url || !document.body.contains(video)) return;
+        video.src = url;
+        if (!paused && !REDUCED) video.play().catch(() => {});
+      });
+      return;
+    }
+    const img = document.createElement('img');
+    img.src = item.posterUrl || '';
+    img.alt = '';
+    img.loading = 'lazy';
+    img.draggable = false;
+    img.className = 'viral-media';
+    slot.appendChild(img);
+    slot.insertAdjacentHTML('beforeend', captionFor(item));
+  }
+
+  function wordFor(item) {
+    const title = String(item.title || '').trim().toLowerCase();
+    return title.length > 2 ? title : 'sem corte';
+  }
+
+  function renderWord(item) {
+    if (!wordEl) return;
+    const next = wordFor(item);
+    if (wordEl.textContent === next) return;
+    if (window.gsap && !REDUCED) {
+      gsap.to(wordEl, {
+        yPercent: -60,
+        autoAlpha: 0,
+        duration: 0.22,
+        ease: 'power2.in',
+        onComplete: () => {
+          wordEl.textContent = next;
+          gsap.fromTo(wordEl, { yPercent: 60, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.38, ease: 'power3.out' });
+        },
+      });
+    } else {
+      wordEl.textContent = next;
+    }
+  }
+
+  function renderBars() {
+    if (!barsWrap) return;
+    barsWrap.innerHTML = items.map(() => '<span class="viral-bar"><i></i></span>').join('');
+  }
+
+  function paintBars() {
+    if (!barsWrap) return;
+    [...barsWrap.children].forEach((bar, i) => {
+      bar.classList.toggle('done', i < idx);
+      bar.classList.toggle('active', i === idx);
+      const fill = bar.querySelector('i');
+      if (fill && i !== idx) fill.style.transform = i < idx ? 'scaleX(1)' : 'scaleX(0)';
+    });
+  }
+
+  function pauseVideos() {
+    if (!mainSlot) return;
+    const video = mainSlot.querySelector('video');
+    if (video) video.pause();
+  }
+  function resumeVideos() {
+    if (!mainSlot || paused || REDUCED) return;
+    const video = mainSlot.querySelector('video');
+    if (video) video.play().catch(() => {});
+  }
+
+  function armSegment() {
+    if (segmentTween) segmentTween.kill();
+    if (REDUCED || !window.gsap) return;
+    const fill = barsWrap && idx < barsWrap.children.length
+      ? barsWrap.children[idx].querySelector('i')
+      : null;
+    if (!fill) return;
+    segmentTween = gsap.fromTo(
+      fill,
+      { scaleX: 0 },
+      {
+        scaleX: 1,
+        duration: cutDuration(items[idx]),
+        ease: 'none',
+        paused,
+        onComplete: () => show(idx + 1, 1),
+      },
+    );
+  }
+
+  function show(nextIdx, dir = 1) {
+    if (!items.length || !mainSlot) return;
+    idx = ((nextIdx % items.length) + items.length) % items.length;
+    const item = items[idx];
+    const prevItem = items[(idx - 1 + items.length) % items.length];
+    const nextItem = items[(idx + 1) % items.length];
+    fillSlot(prevSlot, prevItem, false);
+    fillSlot(nextSlot, nextItem, false);
+    paintBars();
+    renderWord(item);
+
+    if (window.gsap && !REDUCED) {
+      const layer = captionFor(item);
+      gsap.killTweensOf(mainSlot);
+      const swap = () => {
+        fillSlot(mainSlot, item, true);
+        if (paused) pauseVideos();
+      };
+      gsap.to(mainSlot, {
+        autoAlpha: 0,
+        scale: 0.96,
+        x: -26 * dir,
+        filter: 'blur(6px)',
+        duration: 0.22,
+        ease: 'power2.in',
+        onComplete: () => {
+          swap();
+          gsap.fromTo(
+            mainSlot,
+            { autoAlpha: 0, scale: 1.1, x: 30 * dir, filter: 'blur(6px)' },
+            { autoAlpha: 1, scale: 1, x: 0, filter: 'blur(0px)', duration: 0.5, ease: 'power3.out', clearProps: 'filter' },
+          );
+        },
+      });
+      void layer;
+    } else {
+      fillSlot(mainSlot, item, true);
+    }
+    armSegment();
+  }
+
+  function setPaused(value) {
+    paused = value;
+    if (stage) stage.classList.toggle('is-paused', paused);
+    if (segmentTween) {
+      if (paused) segmentTween.pause();
+      else segmentTween.resume();
+    }
+    if (paused) pauseVideos();
+    else resumeVideos();
+  }
+
+  function buildStage(list) {
+    const source = Array.isArray(list) && list.length >= 1 ? list.slice(0, 8) : FALLBACK;
+    items = source;
+    idx = 0;
+    renderBars();
+    show(0, 1);
+    // Pré-carrega os tokens dos vídeos públicos para o corte não travar.
+    for (const item of items) {
+      if (item.type === 'video') tokenFor(item);
+    }
+  }
+
+  if (stage && deck) {
+    buildStage([]);
+    deck.addEventListener('click', (event) => {
+      if (swiped) return;
+      if (event.target.closest('button')) return;
+      setPaused(!paused);
+    });
+    const prevBtn = $('#viralPrevBtn');
+    const nextBtn = $('#viralNextBtn');
+    if (prevBtn) prevBtn.addEventListener('click', (e) => { e.stopPropagation(); show(idx - 1, -1); });
+    if (nextBtn) nextBtn.addEventListener('click', (e) => { e.stopPropagation(); show(idx + 1, 1); });
+
+    let downX = null;
+    deck.addEventListener('pointerdown', (e) => { downX = e.clientX; });
+    deck.addEventListener('pointerup', (e) => {
+      if (downX === null) return;
+      const dx = e.clientX - downX;
+      downX = null;
+      if (Math.abs(dx) > 42) {
+        swiped = true;
+        show(dx < 0 ? idx + 1 : idx - 1, dx < 0 ? 1 : -1);
+        setTimeout(() => { swiped = false; }, 80);
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (segmentTween) segmentTween.pause();
+        pauseVideos();
+      } else if (!paused) {
+        if (segmentTween) segmentTween.resume();
+        resumeVideos();
+      }
+    });
   }
 
   // ------------------------------------------------------------------ plans
@@ -66,7 +279,7 @@
     const wrap = $('#plansPreview');
     if (!wrap) return;
     if (!plans.length) {
-      wrap.innerHTML = '<div class="empty-state" style="padding:26px 16px"><strong>Planos em breve</strong>Fale com o Henry para entrar no VIP.</div>';
+      wrap.innerHTML = '<div class="empty-state"><strong>Planos em breve</strong>Fale com o Henry para liberar o acesso.</div>';
       return;
     }
     wrap.innerHTML = plans
@@ -93,7 +306,7 @@
   async function loadGallery() {
     try {
       const data = await api('/api/gallery');
-      if (data.items && data.items.length) buildRing(data.items);
+      if (data.items && data.items.length >= 1) buildStage(data.items);
     } catch {
       // mantém placeholders
     }
@@ -102,14 +315,7 @@
   // ------------------------------------------------------------------- auth
   async function loadMe() {
     try {
-      const data = await me();
-      if (data.user) {
-        const btn = $('#topAuthBtn');
-        if (btn) {
-          btn.textContent = data.isVip ? 'Meu VIP' : 'Minha conta';
-          btn.href = data.isVip ? '/vip' : '/conta';
-        }
-      }
+      await me();
     } catch {}
   }
 

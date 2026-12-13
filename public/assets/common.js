@@ -356,6 +356,21 @@
 
   function initInstallBanner() {
     if (isStandalone() || installDismissed()) return;
+    // Na home, não cobre o palco de prévias: só depois de rolar além do hero.
+    if (location.pathname === '/') {
+      const onScroll = () => {
+        if (window.scrollY > 480) {
+          window.removeEventListener('scroll', onScroll);
+          showInstallBanner();
+        }
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      setTimeout(() => {
+        window.removeEventListener('scroll', onScroll);
+        showInstallBanner();
+      }, 25000);
+      return;
+    }
     setTimeout(showInstallBanner, 4000);
   }
 
@@ -571,7 +586,7 @@
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
       tl.from('.topbar', { y: -18, autoAlpha: 0, duration: 0.7 }, 0)
         .from('.hero-copy > *', { y: 30, autoAlpha: 0, duration: 0.9, stagger: 0.1 }, 0.08)
-        .from('.stage3d', { y: 36, autoAlpha: 0, scale: 0.97, duration: 1.05 }, 0.3)
+        .from('#stage3d', { y: 36, autoAlpha: 0, scale: 0.97, duration: 1.05 }, 0.3)
         .from('.hero-actions', { y: 20, autoAlpha: 0, duration: 0.7 }, 0.5);
     } catch {}
     try {

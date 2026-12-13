@@ -29,8 +29,18 @@
           <p class="lead">Conteúdo que eu mesmo gravo, posto e te mando. Sem intermediário, sem robô: você fala comigo de verdade.</p>
         </div>
 
-        <div class="stage3d" id="stage3d" aria-label="Galeria de fotos e vídeos">
-          <div class="ring" id="ring"></div>
+        <div class="stage-viral" id="stage3d" aria-label="Prévias rápidas em vídeo e fotos">
+          <div class="viral-bars" id="viralBars" aria-hidden="true"></div>
+          <div class="viral-deck" id="viralDeck">
+            <figure class="viral-card viral-side-prev" id="viralPrev"></figure>
+            <figure class="viral-card viral-side-next" id="viralNext"></figure>
+            <figure class="viral-card viral-main" id="viralMain"></figure>
+            <span class="viral-tag badge"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Prévias rápidas</span>
+            <button class="icon-btn viral-arrow viral-prev-btn" id="viralPrevBtn" type="button" aria-label="Prévia anterior"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+            <button class="icon-btn viral-arrow viral-next-btn" id="viralNextBtn" type="button" aria-label="Próxima prévia"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+            <span class="viral-paused-hint" aria-hidden="true"><i class="fa-solid fa-pause" aria-hidden="true"></i></span>
+          </div>
+          <div class="viral-word" id="viralWord" aria-hidden="true">sem corte</div>
         </div>
 
         <div class="hero-actions">
