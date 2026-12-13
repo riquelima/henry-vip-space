@@ -76,29 +76,27 @@
       eyebrow.textContent = 'Acesso expirado';
       title.textContent = 'Teu acesso venceu.';
       sub.textContent = 'Renova com o Pix aqui embaixo e volta agora — tua conta continua a mesma.';
-      cta.innerHTML = '<a class="btn sm" href="#lockedSection">Renovar com Pix</a>';
+      cta.innerHTML = '<a class="btn sm" href="#lockedSection">Quero entrar no VIP</a>';
     } else {
       eyebrow.textContent = 'Espaço VIP';
       title.textContent = 'Bem-vindo ao meu espaço.';
       sub.textContent = 'Assine para liberar todos os vídeos, fotos e falar comigo no chat.';
-      cta.innerHTML = '<a class="btn sm" href="/assinar">Liberar acesso VIP</a>';
+      cta.innerHTML = '<a class="btn sm" href="#lockedSection">Quero entrar no VIP</a>';
     }
   }
 
   // ---------------------------------------------------------- renovação Pix
-  // Acesso vencido (ou nunca assinado): o novo QR nasce aqui mesmo, na conta
-  // já logada — pagar confirma e estende/libera o período sem sair da tela.
+  // Acesso vencido (ou nunca assinado): seleciona o plano aqui mesmo e o
+  // botão leva direto pra tela de gerar o Pix (sem escolher de novo).
   let renewPlans = [];
   let renewSelected = '';
-  let renewPoll = null;
-  let renewTick = null;
 
   function renewLabel() {
     const btn = $('#renewBtn');
     if (!btn) return;
     const plan = renewPlans.find((p) => p.id === renewSelected);
     btn.disabled = false;
-    btn.innerHTML = `${icon('pix')} Gerar Pix${plan ? ` · ${money(plan.priceCents)}` : ''}`;
+    btn.innerHTML = `${icon('pix')} Quero entrar no VIP${plan ? ` · ${money(plan.priceCents)}` : ''}`;
   }
 
   function renderRenewPlans() {
@@ -150,12 +148,6 @@
     renderRenewPlans();
   }
 
-  function stopRenewTimers() {
-    if (renewPoll) clearInterval(renewPoll);
-    if (renewTick) clearInterval(renewTick);
-    renewPoll = renewTick = null;
-  }
-
   async function startRenewPix() {
     const btn = $('#renewBtn');
     if (!btn || !renewSelected || btn.disabled) return;
@@ -166,45 +158,7 @@
         method: 'POST',
         body: { planId: renewSelected, ageConfirmed: true },
       });
-      const payment = data.payment;
-      $('#renewQrImg').src = data.qr || '';
-      $('#renewPixCode').textContent = payment.pixPayload || '—';
-      $('#renewPix').classList.remove('hidden');
-      $('#renewStatus').textContent = 'Aguardando pagamento…';
-      const expiresAt = new Date(payment.expiresAt).getTime();
-      const countdown = $('#renewCountdown');
-      stopRenewTimers();
-      const revive = (msg) => {
-        stopRenewTimers();
-        $('#renewStatus').textContent = msg;
-        btn.classList.remove('hidden');
-        renewLabel();
-      };
-      const tick = () => {
-        const left = expiresAt - Date.now();
-        if (left <= 0) {
-          revive('Esse Pix venceu. Gera outro pra continuar.');
-          return;
-        }
-        const m = Math.floor(left / 60_000);
-        const s = Math.floor((left % 60_000) / 1000);
-        countdown.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-      };
-      tick();
-      renewTick = setInterval(tick, 1000);
-      btn.classList.add('hidden');
-      renewPoll = setInterval(async () => {
-        try {
-          const res = await api(`/api/payments/${encodeURIComponent(payment.txid)}`);
-          if (res.payment?.status === 'paid') {
-            stopRenewTimers();
-            $('#renewStatus').textContent = 'Pagamento confirmado! Liberando teu acesso…';
-            setTimeout(() => location.reload(), 900);
-          } else if (res.payment?.status === 'expired') {
-            revive('Esse Pix venceu. Gera outro pra continuar.');
-          }
-        } catch {}
-      }, 4000);
+      location.href = `/pix?txid=${encodeURIComponent(data.payment.txid)}`;
     } catch (error) {
       toast(error.message, 'error');
       renewLabel();
@@ -262,7 +216,7 @@
       if (items.length && feed.lockedCount) {
         grid.insertAdjacentHTML(
           'beforeend',
-          `<a class="media-card locked" href="/assinar">
+          `<a class="media-card locked" href="#lockedSection">
              <div class="ph ph-a" style="position:absolute;inset:0"></div>
              <span class="mc-shade"></span>
              <span class="mc-play">${icon('lock')}</span>
@@ -316,16 +270,6 @@
   $('#bellBtn').addEventListener('click', openNotifications);
 
   $('#renewBtn').addEventListener('click', startRenewPix);
-
-  $('#renewCopyBtn').addEventListener('click', async () => {
-    const code = $('#renewPixCode').textContent || '';
-    try {
-      await navigator.clipboard.writeText(code);
-      toast('Código Pix copiado!', 'ok');
-    } catch {
-      toast('Não consegui copiar automaticamente.', 'error');
-    }
-  });
 
   $('#pushBtn').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
