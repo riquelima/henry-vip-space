@@ -164,6 +164,26 @@ router.post('/pix/webhook', async (req, res) => {
   res.json({ ok: true, txid, paid });
 });
 
+// Recebe a timeline coletada do Privacy (pelo navegador logado do dono) e
+// grava em data/import/. Só aceita loopback (execução local) ou admin.
+router.post('/import/privacy', (req, res) => {
+  const ip = String(req.ip || '');
+  const loopback = ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+  if (!loopback && req.user?.role !== 'admin') {
+    return res.status(403).json({ error: 'Acesso restrito.' });
+  }
+  const items = Array.isArray(req.body?.items) ? req.body.items : null;
+  if (!items) return res.status(400).json({ error: 'items ausente.' });
+  const dir = path.join(config.dataDir, 'import');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `privacy-${Date.now()}.json`);
+  fs.writeFileSync(file, JSON.stringify({ source: 'privacy', savedAt: new Date().toISOString(), items }));
+  let medias = 0;
+  for (const it of items) medias += Array.isArray(it.medias) ? it.medias.length : 0;
+  console.log(`[import] privacy: ${items.length} posts, ${medias} mídias -> ${path.basename(file)}`);
+  res.json({ ok: true, posts: items.length, medias, file: path.basename(file) });
+});
+
 router.use('/admin', requireAdmin);
 
 // ------------------------------------------------------------------- stats

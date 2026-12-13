@@ -145,7 +145,12 @@ app.get(Object.keys(pages), (req, res, next) => {
   const file = pages[req.path];
   if (!file) return next();
   res.setHeader('Cache-Control', 'no-cache');
-  res.sendFile(path.join(config.publicDir, file));
+  // Versão nos assets (?v=hash): o HTML é sempre da rede; com URL nova o
+  // Service Worker antigo não serve CSS/JS velhos do cache.
+  let html = fs.readFileSync(path.join(config.publicDir, file), 'utf8');
+  const version = swVersion();
+  html = html.replace(/(href|src)="(\/assets\/[^"?]+\.(?:css|js))"/g, (m, attr, url) => `${attr}="${url}?v=${version}"`);
+  res.type('html').send(html);
 });
 
 app.get('/api/health', (req, res) => res.json({ ok: true, app: 'Henry VIP Space' }));
