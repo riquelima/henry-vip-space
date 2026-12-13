@@ -39,6 +39,8 @@ const IDS = String(flag('ids', '') || '')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean);
+// --shard 0/3 divide a fila entre workers paralelos (cada um pega 1 a cada 3).
+const SHARD = String(flag('shard', '') || '');
 
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36';
@@ -134,11 +136,15 @@ async function probeDuration(file) {
 }
 
 (async () => {
-  const all = collectMedia()
+  let all = collectMedia()
     .filter((m) => m.type === 'video' && m.url && /\.mp4(\?|$)/.test(m.url))
     .filter((m) => !IDS.length || IDS.includes(m.mediaId))
     .filter((m) => (m.time || 0) >= MIN_SEC && (m.time || 0) <= MAX_SEC)
     .sort((a, b) => (a.time || 0) - (b.time || 0));
+  if (SHARD) {
+    const [shardIndex, shardTotal] = SHARD.split('/').map(Number);
+    if (shardTotal > 0) all = all.filter((_, index) => index % shardTotal === shardIndex);
+  }
   const todo = (LIMIT > 0 ? all.slice(OFFSET, OFFSET + LIMIT) : all.slice(OFFSET));
   console.log(`[import] ${all.length} vídeos MP4 elegíveis · processando ${todo.length}${DRY ? ' (dry)' : ''}`);
   let ok = 0;
