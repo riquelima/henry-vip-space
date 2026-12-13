@@ -1,7 +1,7 @@
 /* área VIP */
 (() => {
   'use strict';
-  const { $, $$, icon, api, money, dateBR, escapeHtml, planDurationLabel, toast, me, requireUser, initNav, openViewer, protectMedia, enablePush } = HV;
+  const { $, $$, icon, api, money, dateBR, escapeHtml, planDurationLabel, toast, me, requireUser, initNav, openViewer, protectMedia, enablePush, prefetchMediaToken } = HV;
 
   protectMedia();
   initNav('vip');
@@ -224,9 +224,14 @@
             toggleFavorite(fav.dataset.fav, fav);
             return;
           }
+          if (item.type === 'video') prefetchMediaToken(item.id);
           openViewer(item);
         });
       }
+      // Pré-busca token/buffer dos primeiros vídeos: o play abre na hora.
+      const warm = () => items.slice(0, 4).forEach((i) => { if (i.type === 'video') prefetchMediaToken(i.id); });
+      if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2500 });
+      else setTimeout(warm, 800);
     }
 
     if (!feed.vip) {

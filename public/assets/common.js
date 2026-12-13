@@ -168,6 +168,8 @@
   // ---------------------------------------------------------------- viewer
   let viewerEl = null;
   let watermarkTimer = null;
+  // Token do vídeo pré-buscado: o play começa sem esperar o servidor.
+  const mediaTokenCache = new Map();
 
   function ensureViewer() {
     if (viewerEl) return viewerEl;
@@ -192,6 +194,13 @@
       viewerEl.addEventListener(ev, (e) => e.preventDefault());
     }
     return viewerEl;
+  }
+
+  function prefetchMediaToken(id) {
+    if (!id || mediaTokenCache.has(id)) return;
+    const promise = api(`/api/media/${encodeURIComponent(id)}/token`);
+    mediaTokenCache.set(id, promise);
+    promise.catch(() => mediaTokenCache.delete(id));
   }
 
   function moveWatermark() {
@@ -238,7 +247,13 @@
     watermarkTimer = setInterval(moveWatermark, 18000);
 
     try {
-      const token = await api(`/api/media/${encodeURIComponent(item.id)}/token`);
+      let tokenPromise = mediaTokenCache.get(item.id);
+      if (!tokenPromise) {
+        tokenPromise = api(`/api/media/${encodeURIComponent(item.id)}/token`);
+        mediaTokenCache.set(item.id, tokenPromise);
+        tokenPromise.catch(() => mediaTokenCache.delete(item.id));
+      }
+      const token = await tokenPromise;
       if (item.type === 'video') {
         stage.innerHTML = '';
         const video = document.createElement('video');
@@ -248,7 +263,7 @@
         video.setAttribute('controlsList', 'nodownload noplaybackrate noremoteplayback');
         video.setAttribute('disablePictureInPicture', '');
         video.setAttribute('disableRemotePlayback', '');
-        video.preload = 'metadata';
+        video.preload = 'auto';
         video.src = token.url;
         stage.appendChild(video);
         video.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1218,7 +1233,7 @@
 
   window.HV = {
     $, $$, icon, ICONS, escapeHtml, api, money, dateBR, timeBR, planDurationLabel, toast,
-    me, requireUser, initial, initAgeGate, openViewer, closeViewer, protectMedia,
+    me, requireUser, initial, initAgeGate, openViewer, closeViewer, protectMedia, prefetchMediaToken,
     enablePush, logout, initNav, playerNote, initCaptureShield,
     initInstallBanner, showInstallBanner, installApp, isStandalone, isIOS,
     initMotion, bindTilt,
