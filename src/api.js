@@ -364,12 +364,12 @@ router.post('/checkout', async (req, res) => {
 // Ao identificar o pagamento: cria/loga a conta e libera o /vip.
 router.get('/payments/:txid', async (req, res) => {
   pix.expireStalePayments();
-  let payment = pix.getPaymentByTxid(req.params.txid);
+  let payment = await pix.getPaymentByTxidAsync(req.params.txid);
   if (!payment) return bad(res, 'Pagamento não encontrado.', 404);
 
   if (payment.status === 'pending' && payment.provider === 'efi') {
     await pix.refreshPaymentFromEfi(payment);
-    payment = pix.getPaymentByTxid(req.params.txid);
+    payment = await pix.getPaymentByTxidAsync(req.params.txid);
   }
 
   let claimed = false;

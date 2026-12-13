@@ -156,6 +156,17 @@ function getPaymentByTxid(txid) {
   return get('SELECT * FROM payments WHERE txid = ?', String(txid || '').trim());
 }
 
+// Local primeiro; se a instância fria não conhece a cobrança, restaura do
+// espelho (hv_payments) e tenta de novo. Essencial p/ webhook/polling.
+async function getPaymentByTxidAsync(txid) {
+  const local = getPaymentByTxid(txid);
+  if (local) return local;
+  try {
+    await sync.restorePayment(String(txid || '').trim());
+  } catch {}
+  return getPaymentByTxid(txid);
+}
+
 function accessEmailForTxid(txid) {
   const suffix = String(txid || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(-12) || 'pix';
   return `acesso+${suffix}@acesso.henryvip.space`;
@@ -317,6 +328,7 @@ module.exports = {
   qrDataUrl,
   createPayment,
   getPaymentByTxid,
+  getPaymentByTxidAsync,
   confirmPayment,
   refreshPaymentFromEfi,
   expireStalePayments,

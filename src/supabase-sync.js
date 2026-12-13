@@ -378,6 +378,66 @@ function ensurePulled() {
   return pullPromise;
 }
 
+// ------------------------------------------------- restauração de cobrança
+// Numa instância fria, o SQLite local não tem o pagamento recém-criado em
+// outra instância: webhook/polling recebiam 404 e a identificação automática
+// do Pix morria. Aqui a cobrança (e plano/usuário dela) volta do espelho
+// hv_payments antes de qualquer decisão — a confirmação continua relendo
+// a cobrança na Efí, nunca confia só no espelho.
+async function restorePayment(txid) {
+  if (!isConfigured() || !txid) return false;
+  try {
+    const rows = await restGet('hv_payments', `txid=eq.${encodeURIComponent(txid)}&select=*`);
+    const p = Array.isArray(rows) ? rows[0] : null;
+    if (!p) return false;
+
+    if (p.plan_id && !get('SELECT id FROM plans WHERE id = ?', p.plan_id)) {
+      const plans = await restGet('hv_plans', `id=eq.${encodeURIComponent(p.plan_id)}&select=*`);
+      const pl = Array.isArray(plans) ? plans[0] : null;
+      if (pl) {
+        run(
+          `INSERT OR IGNORE INTO plans (id, name, description, price_cents, days, hours, badge, active, sort)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          pl.id, pl.name, pl.description, pl.price_cents, pl.days, pl.hours || 0, pl.badge, pl.active, pl.sort,
+        );
+      }
+    }
+
+    let localUserId = null;
+    if (p.user_id) {
+      const localById = get('SELECT * FROM users WHERE id = ?', p.user_id);
+      if (localById) {
+        localUserId = localById.id;
+      } else {
+        const users = await restGet('hv_users', `id=eq.${encodeURIComponent(p.user_id)}&select=*`);
+        const u = Array.isArray(users) ? users[0] : null;
+        if (u) {
+          const localByEmail = get('SELECT * FROM users WHERE email = ?', u.email);
+          if (localByEmail) {
+            localUserId = localByEmail.id;
+          } else {
+            run(
+              'INSERT INTO users (id, name, email, phone, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+              u.id, u.name, u.email, u.phone || null, u.password_hash, u.role, u.created_at,
+            );
+            localUserId = u.id;
+          }
+        }
+      }
+    }
+
+    run(
+      `INSERT OR IGNORE INTO payments (id, user_id, plan_id, subscription_id, txid, amount_cents, status, pix_payload, provider, payer_name, created_at, expires_at, paid_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      p.id, localUserId, p.plan_id, p.subscription_id || null, p.txid, p.amount_cents, p.status,
+      p.pix_payload, p.provider || 'static', p.payer_name || null, p.created_at, p.expires_at, p.paid_at || null,
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 module.exports = {
   isConfigured,
   upsert,
@@ -399,5 +459,6 @@ module.exports = {
   restoreSession,
   pullPublic,
   ensurePulled,
+  restorePayment,
   mappers: { userRow, sessionRow, planRow, subscriptionRow, paymentRow, mediaRow, messageRow, notificationRow, pushRow },
 };

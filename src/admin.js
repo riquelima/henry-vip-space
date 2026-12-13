@@ -62,6 +62,11 @@ function cleanup(files = []) {
 // Efí (FBank): ?hmac=<EFI_WEBHOOK_HMAC>&ignorar= — nunca confia só no corpo:
 // a cobrança é relida na Efí (GET /v2/cob/:txid) antes de liberar.
 // Modo estático (sem Efí): header x-webhook-secret / ?secret= + status pago.
+// Validação da Efí no registro da URL (GET): precisa responder 200, sem efeito.
+router.get('/pix/webhook', (req, res) => {
+  res.json({ ok: true });
+});
+
 router.post('/pix/webhook', async (req, res) => {
   const efiCfg = efi.efiConfigFromEnv();
   const received =
@@ -92,7 +97,7 @@ router.post('/pix/webhook', async (req, res) => {
     const processed = [];
     let retry = false;
     for (const event of events) {
-      const payment = pix.getPaymentByTxid(event.txid);
+      const payment = await pix.getPaymentByTxidAsync(event.txid);
       if (!payment) {
         processed.push({ txid: event.txid, ok: false, error: 'not_found' });
         continue;
@@ -146,7 +151,7 @@ router.post('/pix/webhook', async (req, res) => {
   const paid = ['paid', 'pago', 'concluida', 'concluída', 'completed', 'received', 'aprovado'].includes(rawStatus);
 
   if (!txid) return res.status(400).json({ error: 'txid ausente.' });
-  const payment = pix.getPaymentByTxid(String(txid));
+  const payment = await pix.getPaymentByTxidAsync(String(txid));
   if (!payment) return res.status(404).json({ error: 'Cobrança não encontrada.' });
 
   if (paid) {
