@@ -170,7 +170,11 @@
     if (!data) return;
     applyAccount(data);
 
-    if (data.hasPush) $('#pushBanner').classList.add('hidden');
+    {
+      const banner = $('#pushBanner');
+      const pushOn = data.hasPush || (window.Notification && Notification.permission !== 'default');
+      if (banner) banner.classList.toggle('hidden', pushOn);
+    }
 
     const feed = await api('/api/feed');
     const grid = $('#mediaGrid');

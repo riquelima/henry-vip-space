@@ -303,10 +303,11 @@ async function restoreSession(token) {
     }
     const localUserId = localUser.id;
 
-    const [plans, subs, media] = await Promise.all([
+    const [plans, subs, media, pushRows] = await Promise.all([
       restGet('hv_plans', 'select=*'),
       restGet('hv_subscriptions', `user_id=eq.${encodeURIComponent(u.id)}&select=*`),
       restGet('hv_media', 'select=*&order=created_at.desc&limit=500'),
+      restGet('hv_push_subscriptions', `user_id=eq.${encodeURIComponent(u.id)}&select=*`),
     ]);
 
     for (const p of plans || []) {
@@ -329,6 +330,18 @@ async function restoreSession(token) {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         m.id, m.type, m.title, m.description, m.file_path, m.poster_path, m.mime, m.size, m.duration, m.visibility, m.status, m.sort, m.created_at,
       );
+    }
+    // Sem isto, /api/me diz hasPush=false numa instância fria e o banner de
+    // notificações volta a aparecer pra quem já ativou o push.
+    for (const ps of pushRows || []) {
+      try {
+        run(
+          `INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth`,
+          ps.id, localUserId, ps.endpoint, ps.p256dh, ps.auth, ps.created_at,
+        );
+      } catch {}
     }
     run(
       'INSERT OR IGNORE INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)',

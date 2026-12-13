@@ -741,7 +741,17 @@
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') throw new Error('Permissão de notificação não autorizada.');
     const { publicKey } = await api('/api/push/key');
-    const existing = await reg.pushManager.getSubscription();
+    let existing = await reg.pushManager.getSubscription();
+    if (existing?.options?.applicationServerKey) {
+      // Inscrição antiga com chave VAPID trocada não recebe push: refaz.
+      const onSub = new Uint8Array(existing.options.applicationServerKey);
+      const wanted = urlBase64ToUint8Array(publicKey);
+      const same = onSub.length === wanted.length && onSub.every((b, i) => b === wanted[i]);
+      if (!same) {
+        await existing.unsubscribe().catch(() => {});
+        existing = null;
+      }
+    }
     const sub =
       existing ||
       (await reg.pushManager.subscribe({
