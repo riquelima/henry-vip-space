@@ -771,6 +771,180 @@
     $$('.bottom-nav .nav-item').forEach((el) => {
       if (el.dataset.nav === active) el.classList.add('active');
     });
+
+    // ------------------------------------------------ deck de abas (app)
+    // Padrão North Live: as telas da área logada ficam pré-carregadas e a troca
+    // é um swipe horizontal animado, sem recarregar a página. Cada tela vizinha
+    // roda num iframe same-origin (sessão compartilhada); a barra inferior fica
+    // no documento de cima. Arrastar pra baixo no topo recarrega o sistema.
+    const TAB_ROUTES = [
+      { nav: 'vip', path: '/vip' },
+      { nav: 'chat', path: '/chat' },
+      { nav: 'conta', path: '/conta' },
+    ];
+    const inFrame = window.top !== window;
+    const parentTabIndex = TAB_ROUTES.findIndex((r) => r.nav === active);
+    let deck = null;
+
+    function blockedSwipe(target) {
+      let node = target instanceof Element ? target : null;
+      while (node) {
+        const style = getComputedStyle(node);
+        if (style.overflowX === 'auto' || style.overflowX === 'scroll') return true;
+        if (node.closest("input, textarea, select, [role='dialog'], [data-no-tab-swipe]")) return true;
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    if (!inFrame && parentTabIndex !== -1) {
+      const frames = new Map();
+      const navItems = $$('.bottom-nav .nav-item');
+      let current = parentTabIndex;
+      const syncNav = (i) => {
+        navItems.forEach((el) => el.classList.toggle('active', el.dataset.nav === TAB_ROUTES[i].nav));
+      };
+      const ensureFrame = (i) => {
+        if (i === parentTabIndex) return null;
+        let frame = frames.get(i);
+        if (frame) return frame;
+        frame = document.createElement('iframe');
+        frame.className = 'tab-frame';
+        frame.title = TAB_ROUTES[i].nav;
+        frame.src = `${TAB_ROUTES[i].path}?embed=1`;
+        frame.style.zIndex = String(70 + i);
+        frame.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(frame);
+        frames.set(i, frame);
+        return frame;
+      };
+      const show = (i, opts = {}) => {
+        if (i < 0 || i >= TAB_ROUTES.length || i === current) return;
+        current = i;
+        for (let j = 0; j < TAB_ROUTES.length; j++) {
+          if (j === parentTabIndex) continue;
+          const frame = ensureFrame(j);
+          if (!frame) continue;
+          const animate = opts.animate !== false;
+          if (!animate) frame.classList.add('no-anim');
+          frame.classList.toggle('on', j <= i);
+          frame.setAttribute('aria-hidden', j <= i ? 'false' : 'true');
+          if (!animate) {
+            void frame.offsetWidth;
+            frame.classList.remove('no-anim');
+          }
+        }
+        syncNav(i);
+        if (opts.push !== false) history.pushState({ hvTab: i }, '', TAB_ROUTES[i].path);
+      };
+      deck = { show, get current() { return current; } };
+      history.replaceState({ hvTab: current }, '', location.pathname);
+      window.addEventListener('popstate', (event) => {
+        const i =
+          event.state && typeof event.state.hvTab === 'number'
+            ? event.state.hvTab
+            : TAB_ROUTES.findIndex((r) => r.path === location.pathname);
+        if (i >= 0) show(i, { push: false });
+      });
+      const preload = () => {
+        for (let j = 0; j < TAB_ROUTES.length; j++) if (j !== parentTabIndex) ensureFrame(j);
+      };
+      if ('requestIdleCallback' in window) requestIdleCallback(preload, { timeout: 2000 });
+      else setTimeout(preload, 600);
+
+      window.addEventListener('message', (event) => {
+        if (event.origin !== location.origin) return;
+        const data = event.data || {};
+        if (data.hv === 'swipe') show(current + (data.dir > 0 ? 1 : -1));
+        else if (data.hv === 'pull') location.reload();
+      });
+    }
+
+    // Swipe horizontal → aba vizinha (mesma lógica do use-tab-swipe do North Live).
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+    let swipeFired = false;
+    document.addEventListener('touchstart', (event) => {
+      if (event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      if (touch.clientX <= 28) return;
+      if (blockedSwipe(event.target)) return;
+      startX = touch.clientX;
+      startY = touch.clientY;
+      tracking = true;
+      swipeFired = false;
+    }, { passive: true });
+    document.addEventListener('touchmove', (event) => {
+      if (!tracking || swipeFired) return;
+      const touch = event.touches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      if (Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) * 0.5) return;
+      swipeFired = true;
+      const dir = dx < 0 ? 1 : -1;
+      if (inFrame) {
+        try { window.top.postMessage({ hv: 'swipe', dir }, location.origin); } catch {}
+      } else if (deck) {
+        deck.show(deck.current + dir);
+      }
+    }, { passive: true });
+    document.addEventListener('touchend', () => { tracking = false; }, { passive: true });
+    document.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+
+    // Pull-to-refresh (padrão North Live): arrasta pra baixo no topo → atualiza.
+    (function initPullRefresh(toParent) {
+      if (document.querySelector('.pull-indicator')) return;
+      const ind = document.createElement('div');
+      ind.className = 'pull-indicator';
+      ind.innerHTML = '<span class="pull-spin" aria-hidden="true"></span><span class="pull-label">Puxe para atualizar</span>';
+      document.body.appendChild(ind);
+      const label = ind.querySelector('.pull-label');
+      let startY = null;
+      let dist = 0;
+      const atTop = () =>
+        (window.scrollY || 0) <= 0 &&
+        ((document.scrollingElement && document.scrollingElement.scrollTop) || 0) <= 0 &&
+        ((document.querySelector('.chat-body') && document.querySelector('.chat-body').scrollTop) || 0) <= 0;
+      const paint = (d, animate) => {
+        dist = d;
+        ind.style.transition = animate ? '' : 'none';
+        ind.style.transform = `translate(-50%, ${-56 + Math.min(56, d * 0.5)}px)`;
+        ind.style.opacity = d > 6 ? String(Math.min(1, d / 55)) : '0';
+        if (label && !ind.classList.contains('busy')) {
+          label.textContent = d > 70 ? 'Solte para atualizar' : 'Puxe para atualizar';
+        }
+      };
+      document.addEventListener('touchstart', (event) => {
+        if (event.touches.length !== 1 || !atTop()) return;
+        startY = event.touches[0].clientY;
+      }, { passive: true });
+      document.addEventListener('touchmove', (event) => {
+        if (startY === null) return;
+        const dy = event.touches[0].clientY - startY;
+        paint(dy <= 0 ? 0 : Math.min(110, dy * 0.65), dy <= 0);
+      }, { passive: true });
+      const finish = () => {
+        if (startY === null) return;
+        startY = null;
+        if (dist > 70) {
+          ind.classList.add('busy');
+          if (label) label.textContent = 'Atualizando…';
+          paint(80, true);
+          if (toParent) {
+            try { window.top.postMessage({ hv: 'pull' }, location.origin); } catch {}
+          } else {
+            location.reload();
+          }
+          setTimeout(() => paint(0, true), 900);
+        } else {
+          paint(0, true);
+        }
+      };
+      document.addEventListener('touchend', finish, { passive: true });
+      document.addEventListener('touchcancel', finish, { passive: true });
+    })(inFrame);
+
     // Troca de aba com rolagem 3D: ícone gira 360°, conteúdo vira pra cima e
     // a próxima tela entra rolando. A sessão de quem logou atravessa tudo —
     // a navegação é na mesma origem, sem sair da conta.
@@ -783,13 +957,22 @@
         el.classList.remove('rolling');
         void el.offsetWidth;
         el.classList.add('rolling');
-        if (reducedMotion || leaving) return;
         let target;
         try {
           target = new URL(href, location.origin);
         } catch {
           return;
         }
+        if (target.origin === location.origin && deck) {
+          const tabIndex = TAB_ROUTES.findIndex((r) => r.path === target.pathname);
+          if (tabIndex !== -1) {
+            event.preventDefault();
+            if (tabIndex === deck.current) window.scrollTo({ top: 0, behavior: 'smooth' });
+            else deck.show(tabIndex);
+            return;
+          }
+        }
+        if (reducedMotion || leaving) return;
         if (target.origin !== location.origin) return;
         if (target.pathname === location.pathname) {
           event.preventDefault();

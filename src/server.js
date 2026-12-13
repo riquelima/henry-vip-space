@@ -29,7 +29,7 @@ app.set('trust proxy', 1);
 
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   if (config.isProd) {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -45,7 +45,7 @@ app.use((req, res, next) => {
       "media-src 'self' blob:",
       "font-src 'self' data:",
       "connect-src 'self' ws: wss:",
-      "frame-ancestors 'none'",
+      "frame-ancestors 'self'",
       "base-uri 'self'",
       "form-action 'self'",
     ].join('; '),
@@ -150,6 +150,10 @@ app.get(Object.keys(pages), (req, res, next) => {
   let html = fs.readFileSync(path.join(config.publicDir, file), 'utf8');
   const version = swVersion();
   html = html.replace(/(href|src)="(\/assets\/[^"?]+\.(?:css|js))"/g, (m, attr, url) => `${attr}="${url}?v=${version}"`);
+  if (req.query.embed === '1') {
+    // Tela embutida no deck de abas: a barra inferior é a do documento de cima.
+    html = html.replace('</head>', '  <style>.bottom-nav{display:none!important}</style>\n</head>');
+  }
   res.type('html').send(html);
 });
 
