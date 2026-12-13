@@ -1077,6 +1077,42 @@ body:has(.sticky-cta) .install-banner { bottom: calc(188px + var(--safe-bottom))
 }
 @keyframes welcome-load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
+/* ------------------------------------------- icon polish (Font Awesome) */
+.feature .fi {
+  background: linear-gradient(145deg, rgba(147, 51, 234, 0.22), rgba(170, 2, 102, 0.12));
+  border-color: rgba(221, 184, 255, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 20px rgba(147, 51, 234, 0.18);
+}
+.feature .fi .fa-solid, .feature .fi .fa-regular, .feature .fi .fa-brands { font-size: 17px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)); }
+.feature-list .feature:nth-child(2) .fi { background: linear-gradient(145deg, rgba(170, 2, 102, 0.28), rgba(147, 51, 234, 0.12)); color: var(--rose); }
+.feature-list .feature:nth-child(3) .fi { color: var(--cyan); }
+.feature-list .feature:nth-child(4) .fi { color: var(--green); }
+.feature-list .feature:nth-child(5) .fi { color: var(--champagne); background: linear-gradient(145deg, rgba(233, 195, 73, 0.16), rgba(147, 51, 234, 0.10)); border-color: rgba(233, 195, 73, 0.35); }
+.btn .fa-solid, .btn .fa-regular, .btn .fa-brands { font-size: 15px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35)); }
+.icon-btn .fa-solid, .icon-btn .fa-regular { filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4)); }
+.nav-item.active .fa-regular { font-family: "Font Awesome 7 Free"; font-weight: 900; }
+.nav-item.active .fa-crown { color: var(--champagne); }
+.nav-item .fa-solid, .nav-item .fa-regular { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+.nav-item:active .fa-solid, .nav-item:active .fa-regular { transform: scale(0.88); }
+.viral-arrow {
+  background: rgba(16, 11, 29, 0.55);
+  border: 1px solid var(--line-gold);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+}
+.viral-arrow:hover { background: rgba(147, 51, 234, 0.45); }
+.mc-badge .fa-solid { font-size: 9px; margin-right: 4px; }
+.chat-send .fa-paper-plane { transform: rotate(-8deg) translateX(1px); }
+.banner .fi .fa-bell { animation: bell-swing 2.8s ease-in-out infinite; transform-origin: top center; }
+@keyframes bell-swing {
+  0%, 82%, 100% { transform: rotate(0deg); }
+  86% { transform: rotate(14deg); }
+  90% { transform: rotate(-12deg); }
+  94% { transform: rotate(7deg); }
+  97% { transform: rotate(-4deg); }
+}
+.gate-seal .fa-shield-halved { filter: drop-shadow(0 4px 12px rgba(255, 176, 205, 0.45)); }
+
 /* --------------------------------------------------------- motion/reveal */
 .reveal {
   opacity: 0;

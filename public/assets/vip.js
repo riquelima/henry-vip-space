@@ -69,7 +69,7 @@
           <button class="media-card" data-media="${escapeHtml(item.id)}" type="button" aria-label="${escapeHtml(item.title)}">
             <img src="${escapeHtml(item.posterUrl)}" alt="" loading="lazy" draggable="false">
             <span class="mc-shade"></span>
-            <span class="mc-badge badge ${item.type === 'video' ? 'mc-video' : 'mc-photo'}">${item.type === 'video' ? `Vídeo · ${fmtDuration(item.duration)}` : 'Foto'}</span>
+            <span class="mc-badge badge ${item.type === 'video' ? 'mc-video' : 'mc-photo'}">${icon(item.type === 'video' ? 'play' : 'photo')} ${item.type === 'video' ? `Vídeo · ${fmtDuration(item.duration)}` : 'Foto'}</span>
             ${item.type === 'video' ? `<span class="mc-play">${icon('play')}</span>` : ''}
             <span class="mc-title">${escapeHtml(item.title)}</span>
           </button>`,
