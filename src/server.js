@@ -93,6 +93,7 @@ function swVersion() {
     path.join(config.publicDir, 'vendor', 'fontawesome', 'css', 'all.min.css'),
   ];
   const hash = crypto.createHash('sha256');
+  hash.update('barras-opacas-v2');
   for (const file of files) {
     try {
       hash.update(fs.readFileSync(file));

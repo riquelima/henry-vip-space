@@ -216,7 +216,8 @@ ul { margin: 0; padding: 0; list-style: none; }
   width: min(100%, 448px); z-index: 80;
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 12px;
-  background: linear-gradient(180deg, #171125, #0d0a15);
+  background-color: #0d0a15;
+  background-image: none;
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
