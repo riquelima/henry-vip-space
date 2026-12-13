@@ -82,6 +82,13 @@ function swVersion() {
   const files = [
     path.join(config.publicDir, 'assets', 'app.css'),
     path.join(config.publicDir, 'assets', 'common.js'),
+    path.join(config.publicDir, 'assets', 'home.js'),
+    path.join(config.publicDir, 'assets', 'vip.js'),
+    path.join(config.publicDir, 'assets', 'pix.js'),
+    path.join(config.publicDir, 'assets', 'assinar.js'),
+    path.join(config.publicDir, 'assets', 'conta.js'),
+    path.join(config.publicDir, 'assets', 'chat.js'),
+    path.join(config.publicDir, 'assets', 'auth.js'),
     path.join(config.publicDir, 'vendor', 'gsap', 'gsap.min.js'),
     path.join(config.publicDir, 'vendor', 'fontawesome', 'css', 'all.min.css'),
   ];

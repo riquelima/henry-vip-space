@@ -159,12 +159,20 @@ function getPaymentByTxid(txid) {
 // Local primeiro; se a instância fria não conhece a cobrança, restaura do
 // espelho (hv_payments) e tenta de novo. Essencial p/ webhook/polling.
 async function getPaymentByTxidAsync(txid) {
-  const local = getPaymentByTxid(txid);
-  if (local) return local;
-  try {
-    await sync.restorePayment(String(txid || '').trim());
-  } catch {}
-  return getPaymentByTxid(txid);
+  const raw = String(txid || '').trim();
+  const variants = [...new Set([raw, raw.toLowerCase(), raw.toUpperCase()])].filter(Boolean);
+  for (const v of variants) {
+    const hit = getPaymentByTxid(v);
+    if (hit) return hit;
+  }
+  for (const v of variants) {
+    try {
+      await sync.restorePayment(v);
+    } catch {}
+    const hit = getPaymentByTxid(v);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 function accessEmailForTxid(txid) {
@@ -194,7 +202,7 @@ function createUserFromPayment(payment, payerName) {
   return userId;
 }
 
-function confirmPayment(paymentId, source = 'admin', payer = {}) {
+async function confirmPayment(paymentId, source = 'admin', payer = {}) {
   const payment = get('SELECT * FROM payments WHERE id = ?', paymentId);
   if (!payment) throw Object.assign(new Error('Pagamento não encontrado.'), { status: 404 });
   if (payment.status === 'paid') {
@@ -261,10 +269,15 @@ function confirmPayment(paymentId, source = 'admin', payer = {}) {
       nowIso(),
     );
     db.exec('COMMIT');
-    sync.syncUser(userId).catch(() => {});
-    sync.syncPayment(paymentId).catch(() => {});
-    sync.syncSubscription(subId).catch(() => {});
-    sync.syncNotification(ntfId).catch(() => {});
+    // Aguarda o espelho antes de responder: em serverless a instância pode
+    // congelar logo após a resposta e sync solto se perderia (sessão seguinte
+    // numa instância fria não restauraria e o usuário cairia no login).
+    await Promise.allSettled([
+      sync.syncUser(userId),
+      sync.syncPayment(paymentId),
+      sync.syncSubscription(subId),
+      sync.syncNotification(ntfId),
+    ]);
     return {
       payment: get('SELECT * FROM payments WHERE id = ?', paymentId),
       subscriptionId: subId,
@@ -293,7 +306,7 @@ async function refreshPaymentFromEfi(payment) {
     const info = efi.paidChargeInfo(charge, '');
     if (!info.paid) return false;
     if (info.valorCents > 0 && info.valorCents !== payment.amount_cents) return false;
-    confirmPayment(payment.id, 'efi-poll', { name: info.payerName });
+    await confirmPayment(payment.id, 'efi-poll', { name: info.payerName });
     return true;
   } catch {
     return false;

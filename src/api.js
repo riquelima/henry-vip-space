@@ -103,7 +103,7 @@ router.get('/plans', (req, res) => {
 });
 
 // ------------------------------------------------------------------- auth
-router.post('/auth/register', (req, res) => {
+router.post('/auth/register', async (req, res) => {
   const ip = req.ip || 'unknown';
   if (!rateLimit(`register:${ip}`, 8, 10 * 60_000)) return bad(res, 'Muitas tentativas. Tente novamente em alguns minutos.', 429);
 
@@ -140,12 +140,13 @@ router.post('/auth/register', (req, res) => {
   );
   sync.syncUser(id).catch(() => {});
   const token = createSession(id);
+  await sync.syncSession(token).catch(() => {});
   setSessionCookie(res, token);
   const user = get('SELECT * FROM users WHERE id = ?', id);
   res.status(201).json({ user: publicUser(user), isVip: false, subscription: null });
 });
 
-router.post('/auth/login', (req, res) => {
+router.post('/auth/login', async (req, res) => {
   const ip = req.ip || 'unknown';
   const email = String(req.body?.email || '').trim().toLowerCase();
   const password = String(req.body?.password || '');
@@ -158,6 +159,7 @@ router.post('/auth/login', (req, res) => {
     return bad(res, 'E-mail ou senha incorretos.', 401);
   }
   const token = createSession(user.id);
+  await sync.syncSession(token).catch(() => {});
   setSessionCookie(res, token);
   res.json({
     user: publicUser(user),
@@ -217,18 +219,20 @@ router.post('/account/password/set', requireAuth, (req, res) => {
 });
 
 // Acesso pelo código do Pix (txid): entra na conta criada pelo pagamento.
-router.post('/auth/access', (req, res) => {
+router.post('/auth/access', async (req, res) => {
   const ip = req.ip || 'unknown';
   if (!rateLimit(`access:${ip}`, 10, 10 * 60_000)) return bad(res, 'Muitas tentativas. Aguarde alguns minutos.', 429);
-  const code = String(req.body?.code || req.body?.txid || '').trim().toUpperCase();
+  const code = String(req.body?.code || req.body?.txid || '').trim();
   if (!code) return bad(res, 'Digite o código do Pix.');
-  const payment = pix.getPaymentByTxid(code);
+  const payment = await pix.getPaymentByTxidAsync(code);
   if (!payment) return bad(res, 'Código não encontrado.', 404);
   if (payment.status === 'pending') return bad(res, 'Esse Pix ainda não foi pago.', 400);
   if (payment.status !== 'paid' || !payment.user_id) return bad(res, 'Esse código não libera acesso.', 403);
   const token = createSession(payment.user_id);
+  await sync.syncSession(token).catch(() => {});
   setSessionCookie(res, token);
   const user = get('SELECT * FROM users WHERE id = ?', payment.user_id);
+  if (!user) return bad(res, 'Conta ainda sincronizando. Tenta de novo em instantes.', 503);
   res.json({
     user: publicUser(user),
     isVip: isVip(user),
@@ -375,6 +379,7 @@ router.get('/payments/:txid', async (req, res) => {
   let claimed = false;
   if (payment.status === 'paid' && payment.user_id) {
     const token = createSession(payment.user_id);
+    await sync.syncSession(token).catch(() => {});
     setSessionCookie(res, token);
     claimed = true;
   }

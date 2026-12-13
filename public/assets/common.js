@@ -114,7 +114,13 @@
   }
 
   async function requireUser(next) {
-    const data = await me(true);
+    let data = await me(true);
+    if (!data.user) {
+      // Instância fria restaurando a sessão do espelho pode demorar um
+      // instante na primeira volta: tenta mais uma vez antes do login.
+      await new Promise((r) => setTimeout(r, 900));
+      data = await me(true);
+    }
     if (!data.user) {
       location.href = `/entrar?next=${encodeURIComponent(next || location.pathname)}`;
       return null;

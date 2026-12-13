@@ -1,7 +1,7 @@
 /* checkout Pix — público: pagou → conta criada → abre o /vip */
 (() => {
   'use strict';
-  const { $, api, money, planDurationLabel, toast } = HV;
+  const { $, api, money, planDurationLabel, toast, me } = HV;
 
   const txid = new URLSearchParams(location.search).get('txid') || '';
   let timer = null;
@@ -86,7 +86,15 @@
           splash.classList.add('run');
         }
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        redirectTimer = setTimeout(() => {
+        redirectTimer = setTimeout(async () => {
+          // Garante a sessão ativa antes de entrar no VIP: se o cookie da
+          // liberação não colou (instância fria), reentra pelo código do Pix.
+          try {
+            const current = await me(true);
+            if (!current.user) {
+              await api('/api/auth/access', { method: 'POST', body: { txid: payment.txid } });
+            }
+          } catch {}
           location.href = '/vip';
         }, reduced ? 900 : 3000);
       }

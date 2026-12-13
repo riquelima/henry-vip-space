@@ -120,7 +120,7 @@ router.post('/pix/webhook', async (req, res) => {
             retry = true;
             continue;
           }
-          const result = pix.confirmPayment(payment.id, 'efi-webhook', {
+          const result = await pix.confirmPayment(payment.id, 'efi-webhook', {
             name: info.payerName || event.pagadorNome,
           });
           notifyPaid(result.userId);
@@ -131,7 +131,7 @@ router.post('/pix/webhook', async (req, res) => {
         }
       } else {
         // Sem Efí configurada: aceita o evento como pago (modo estático).
-        const result = pix.confirmPayment(payment.id, 'webhook', { name: event.pagadorNome });
+        const result = await pix.confirmPayment(payment.id, 'webhook', { name: event.pagadorNome });
         notifyPaid(result.userId);
         processed.push({ txid: event.txid, ok: true, userId: result.userId });
       }
@@ -157,7 +157,7 @@ router.post('/pix/webhook', async (req, res) => {
   if (!payment) return res.status(404).json({ error: 'Cobrança não encontrada.' });
 
   if (paid) {
-    const result = pix.confirmPayment(payment.id, 'webhook');
+    const result = await pix.confirmPayment(payment.id, 'webhook');
     notifyPaid(result.userId);
   }
 
@@ -303,11 +303,11 @@ router.get('/admin/payments', (req, res) => {
   });
 });
 
-router.post('/admin/payments/:id/confirm', (req, res) => {
+router.post('/admin/payments/:id/confirm', async (req, res) => {
   const payment = get('SELECT * FROM payments WHERE id = ?', req.params.id);
   if (!payment) return res.status(404).json({ error: 'Pagamento não encontrado.' });
   try {
-    const result = pix.confirmPayment(payment.id, 'admin');
+    const result = await pix.confirmPayment(payment.id, 'admin');
     push
       .sendToUser(result.userId || payment.user_id, {
         title: 'Assinatura ativada',
