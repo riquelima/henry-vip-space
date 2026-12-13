@@ -55,10 +55,9 @@
     }
   }
 
-  function captionFor(item) {
-    const iconName = item.type === 'video' ? 'play' : item.type === 'photo' ? 'photo' : item.icon;
-    const prefix = item.id && iconName ? `${icon(iconName)} ` : '';
-    return `<span class="viral-shade"></span><span class="viral-caption">${prefix}${escapeHtml(item.title || 'Henry VIP')}</span>`;
+  function captionFor() {
+    // Sem texto dentro do carrossel: o título aparece só na palavra abaixo dele.
+    return '';
   }
 
   function fillSlot(slot, item, asVideo) {
