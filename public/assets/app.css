@@ -604,6 +604,30 @@ ul { margin: 0; padding: 0; list-style: none; }
 .faq details[open] summary::after { content: "–"; }
 .faq details p { padding: 0 0 16px; font-size: 13px; color: var(--muted); line-height: 1.6; }
 
+/* ------------------------------------------- duo horizontal (por que assinar / antes de entrar) */
+.duo {
+  display: flex;
+  margin: 0 -20px;
+  padding: 0 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 20px;
+  scrollbar-width: none;
+  cursor: grab;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+.duo::-webkit-scrollbar { display: none; }
+.duo.dragging { cursor: grabbing; scroll-snap-type: none; }
+.duo-panel {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.duo-dots { display: flex; gap: 6px; justify-content: center; margin-top: 14px; }
+.duo-dot { width: 7px; height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); transition: width 0.3s ease, background 0.3s ease; }
+.duo-dot.is-active { width: 24px; background: linear-gradient(90deg, var(--gold), var(--rose)); }
+
 /* --------------------------------------------------------------- footer */
 .footer { padding: 40px 0 24px; border-top: 1px solid var(--line); margin-top: 40px; display: grid; gap: 14px; }
 .footer .brand { opacity: 0.9; }

@@ -320,6 +320,61 @@
     } catch {}
   }
 
+  // ------------------------------------------ duo horizontal (arrastar pro lado)
+  const duo = $('#duoTrack');
+  if (duo) {
+    const dots = $$('.duo-dot');
+    let downX = null;
+    let startScroll = 0;
+    let dragging = false;
+    let ticking = false;
+
+    function paintDots() {
+      const panel = duo.querySelector('.duo-panel');
+      const w = panel ? panel.offsetWidth : duo.clientWidth;
+      const idx = w > 0 ? Math.round(duo.scrollLeft / w) : 0;
+      dots.forEach((dot, i) => dot.classList.toggle('is-active', i === idx));
+    }
+
+    duo.addEventListener('scroll', () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        paintDots();
+      });
+    }, { passive: true });
+
+    duo.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch') return;
+      downX = event.clientX;
+      startScroll = duo.scrollLeft;
+    });
+    duo.addEventListener('pointermove', (event) => {
+      if (downX === null) return;
+      const dx = event.clientX - downX;
+      if (!dragging && Math.abs(dx) > 6) {
+        dragging = true;
+        duo.classList.add('dragging');
+      }
+      if (dragging) duo.scrollLeft = startScroll - dx;
+    });
+    const endDrag = () => {
+      if (dragging) {
+        duo.classList.remove('dragging');
+        setTimeout(() => { dragging = false; }, 60);
+      }
+      downX = null;
+    };
+    duo.addEventListener('pointerup', endDrag);
+    duo.addEventListener('pointercancel', endDrag);
+    duo.addEventListener('click', (event) => {
+      if (!dragging) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
+  }
+
   loadMe();
   loadPlans();
   loadGallery();
