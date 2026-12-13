@@ -90,17 +90,26 @@ async function download(url, out) {
 }
 
 async function to720p(input, output) {
+  const base = ['-y', '-i', input, '-vf', "scale='min(720,iw)':-2"];
+  const opts = { maxBuffer: 1024 * 1024 * 16, timeout: 60 * 60_000 };
+  // No Mac usa o encoder de hardware (VideoToolbox): muito mais rápido.
+  if (process.platform === 'darwin') {
+    try {
+      await execFileAsync(
+        'ffmpeg',
+        [...base, '-c:v', 'h264_videotoolbox', '-b:v', '1800k', '-maxrate', '2200k', '-bufsize', '4400k',
+         '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', output],
+        opts,
+      );
+      return fs.statSync(output).size;
+    } catch {
+      // cai para o encoder de software abaixo
+    }
+  }
   await execFileAsync(
     'ffmpeg',
-    [
-      '-y', '-i', input,
-      '-vf', "scale='min(720,iw)':-2",
-      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26',
-      '-c:a', 'aac', '-b:a', '96k',
-      '-movflags', '+faststart',
-      output,
-    ],
-    { maxBuffer: 1024 * 1024 * 16, timeout: 60 * 60_000 },
+    [...base, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', output],
+    opts,
   );
   return fs.statSync(output).size;
 }
