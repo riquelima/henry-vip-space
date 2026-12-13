@@ -222,6 +222,7 @@
 
   async function openViewer(item) {
     ensureViewer();
+    initCaptureShield();
     const stage = $('.viewer-stage', viewerEl);
     const title = $('.viewer-title', viewerEl);
     const wm = $('.watermark', viewerEl);
@@ -622,8 +623,65 @@
     } catch {}
   }
 
+  // ------------------------------------------------------ escudo anti-captura
+  // A web não expõe evento de screenshot nem de gravação de tela, então o
+  // máximo possível: esconder/desfocar o conteúdo quando a janela perde o
+  // foco (control center, troca de app, gravador), quando a aba fica oculta
+  // e nos atalhos de print/salvar conhecidos. O arquivo continua protegido
+  // no servidor (token assinado + checagem VIP).
+  let captureShieldEl = null;
+  let shieldHideTimer = null;
+  function initCaptureShield() {
+    if (captureShieldEl) return captureShieldEl;
+    captureShieldEl = document.createElement('div');
+    captureShieldEl.className = 'capture-shield';
+    captureShieldEl.setAttribute('role', 'alertdialog');
+    captureShieldEl.setAttribute('aria-label', 'Conteúdo protegido');
+    captureShieldEl.innerHTML = `
+      <div class="cs-card">
+        <div class="cs-icon">${icon('lock')}</div>
+        <h2>Conteúdo protegido</h2>
+        <p>Não é possível tirar print nem gravar a tela deste conteúdo.</p>
+      </div>`;
+    document.body.appendChild(captureShieldEl);
+
+    const show = () => {
+      clearTimeout(shieldHideTimer);
+      captureShieldEl.classList.add('on');
+    };
+    const hide = () => {
+      clearTimeout(shieldHideTimer);
+      shieldHideTimer = setTimeout(() => captureShieldEl.classList.remove('on'), 700);
+    };
+    window.addEventListener('blur', show);
+    window.addEventListener('focus', hide);
+    document.addEventListener('visibilitychange', () => (document.hidden ? show() : hide()));
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        const key = String(event.key || '');
+        const combo =
+          (event.metaKey || event.ctrlKey) &&
+          event.shiftKey &&
+          ['3', '4', '5', 's', 'S'].includes(key);
+        const printKey = key === 'PrintScreen' || key === 'Snapshot';
+        const printDialog = (event.metaKey || event.ctrlKey) && (key === 'p' || key === 'P');
+        if (printKey || combo || printDialog) {
+          event.preventDefault();
+          show();
+          if (printKey || combo) {
+            navigator.clipboard?.writeText('').catch(() => {});
+          }
+        }
+      },
+      true,
+    );
+    return captureShieldEl;
+  }
+
   // ------------------------------------------------------------ anti-copy
   function protectMedia() {
+    initCaptureShield();
     document.addEventListener('contextmenu', (e) => {
       if (e.target.closest('video, img, .media-card, .viewer')) e.preventDefault();
     });
@@ -1057,7 +1115,7 @@
   window.HV = {
     $, $$, icon, ICONS, escapeHtml, api, money, dateBR, timeBR, planDurationLabel, toast,
     me, requireUser, initial, initAgeGate, openViewer, closeViewer, protectMedia,
-    enablePush, logout, initNav, playerNote,
+    enablePush, logout, initNav, playerNote, initCaptureShield,
     initInstallBanner, showInstallBanner, installApp, isStandalone, isIOS,
     initMotion, bindTilt,
     registerSW, showUpdateBanner, getRegistration,
