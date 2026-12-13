@@ -58,7 +58,7 @@
       eyebrow.textContent = 'Modo administrador';
       title.textContent = `Olá, ${firstName}.`;
       sub.textContent = 'Você está logado como administrador e tem acesso total.';
-      cta.innerHTML = '<a class="btn sm ghost" href="/admin">Abrir painel</a>';
+      cta.innerHTML = '<a class="btn sm ghost" href="/conta">Ver minha conta</a>';
       return;
     }
 

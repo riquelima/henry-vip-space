@@ -45,7 +45,6 @@
     $('#name').value = user.name || '';
     $('#phone').value = user.phone || '';
     $('#emailView').value = user.email || '';
-    if (user.role === 'admin') $('#adminLink').hidden = false;
     if (data.hasPush) $('#pushBanner').classList.add('hidden');
 
     const badge = $('#subBadge');
