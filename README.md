@@ -30,8 +30,8 @@ O `.env` desta instalação usa a porta **3100** porque a porta 3000 já está o
 ### Primeiro acesso do administrador
 
 - Painel: `http://localhost:3100/admin`
-- E-mail: `admin@henryvip.space`
-- Senha: `HenryVip@2026`
+- E-mail: `login@henryspace.com`
+- Senha: definida em `ADMIN_PASSWORD` no `.env` (nunca versionada)
 
 **Troque a senha em `/admin → Ajustes → Segurança` antes de publicar.** O e-mail e a senha iniciais vêm de `ADMIN_EMAIL` / `ADMIN_PASSWORD` no `.env`.
 
@@ -133,7 +133,7 @@ NODE_ENV=development
 SESSION_SECRET=<32 bytes hex>
 MEDIA_SECRET=<32 bytes hex>
 WEBHOOK_SECRET=<segredo do webhook Pix>
-ADMIN_EMAIL=admin@henryvip.space
+ADMIN_EMAIL=login@henryspace.com
 ADMIN_PASSWORD=<senha inicial>
 ADMIN_NAME=Henry Lima
 ```
