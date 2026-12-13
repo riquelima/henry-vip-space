@@ -605,11 +605,102 @@
     return out;
   }
 
+  // ------------------------------------------- SW registration + update prompt
+  let swRegistration = null;
+  let updateReloading = false;
+  let pendingUpdateWorker = null;
+
+  function showUpdateBanner(waitingWorker) {
+    if (!waitingWorker) return;
+    pendingUpdateWorker = waitingWorker;
+    if (document.querySelector('.update-banner')) return;
+    try {
+      if (sessionStorage.getItem('hv_update_dismissed') === '1') return;
+    } catch {}
+    const el = document.createElement('div');
+    el.className = 'update-banner';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `
+      <span class="update-icon"><i class="fa-solid fa-rotate" aria-hidden="true"></i></span>
+      <span class="update-text">Nova versão do app disponível</span>
+      <button class="btn sm" data-update-go type="button">Atualizar</button>
+      <button class="update-x" data-update-x type="button" aria-label="Fechar">${icon('close')}</button>`;
+    document.body.appendChild(el);
+    $('[data-update-go]', el).addEventListener('click', async () => {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        const target = (reg && reg.waiting) || pendingUpdateWorker;
+        if (target) target.postMessage({ type: 'SKIP_WAITING' });
+      } catch {}
+      // Fallback: se o controllerchange não vier (worker já ativou), recarrega.
+      setTimeout(() => {
+        if (!updateReloading) location.reload();
+      }, 3000);
+    });
+    $('[data-update-x]', el).addEventListener('click', () => {
+      try { sessionStorage.setItem('hv_update_dismissed', '1'); } catch {}
+      el.remove();
+    });
+  }
+
+  async function registerSW() {
+    if (!('serviceWorker' in navigator)) return null;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || updateReloading) return;
+      updateReloading = true;
+      location.reload();
+    });
+
+    let reg;
+    try {
+      reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+    } catch {
+      return null;
+    }
+    swRegistration = reg;
+
+    const handleWaiting = () => {
+      if (!reg.waiting) return;
+      if (navigator.serviceWorker.controller) {
+        showUpdateBanner(reg.waiting);
+      } else {
+        // Primeira instalação: ativa já, sem banner.
+        try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch {}
+      }
+    };
+    handleWaiting();
+    // Cobre a corrida entre register() resolver e o estado 'installed'.
+    setTimeout(handleWaiting, 1200);
+    setTimeout(handleWaiting, 3500);
+    reg.addEventListener('updatefound', () => {
+      const installing = reg.installing;
+      if (!installing) return;
+      installing.addEventListener('statechange', () => {
+        if (installing.state === 'installed') handleWaiting();
+      });
+    });
+
+    const checkForUpdate = () => {
+      reg.update().catch(() => {});
+    };
+    setInterval(checkForUpdate, 60 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkForUpdate();
+    });
+    return reg;
+  }
+
+  function getRegistration() {
+    return swRegistration;
+  }
+
   async function enablePush() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
       throw new Error('Este navegador não suporta notificações. No iPhone, instale o site na tela inicial primeiro.');
     }
-    const reg = await navigator.serviceWorker.register('/sw.js');
+    const reg = swRegistration || (await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }));
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') throw new Error('Permissão de notificação não autorizada.');
     const { publicKey } = await api('/api/push/key');
@@ -651,9 +742,11 @@
     enablePush, logout, initNav, playerNote,
     initInstallBanner, showInstallBanner, installApp, isStandalone, isIOS,
     initMotion, bindTilt,
+    registerSW, showUpdateBanner, getRegistration,
   };
 
   function bootMotion() {
+    registerSW().catch(() => {});
     initMotion();
     initInstallBanner();
   }

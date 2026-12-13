@@ -1,7 +1,34 @@
 /* ==========================================================================
    Henry VIP Space · design system
-   Mobile-first. Dark, editorial, champagne gold.
+   Mobile-first. Dark cosmic violet, editorial Playfair Display.
    ========================================================================== */
+
+/* Playfair Display self-hosted (OFL) — tipografia display da marca */
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/vendor/fonts/playfair-500.woff2") format("woff2");
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/vendor/fonts/playfair-600.woff2") format("woff2");
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/vendor/fonts/playfair-700.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/vendor/fonts/playfair-500i.woff2") format("woff2");
+  font-weight: 500; font-style: italic; font-display: swap;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/vendor/fonts/playfair-600i.woff2") format("woff2");
+  font-weight: 600; font-style: italic; font-display: swap;
+}
 
 :root {
   /* Paleta cósmica derivada do chibata25.com (violeta/pink/ciano), deslocada pro violeta Henry */
@@ -29,7 +56,7 @@
   --radius-sm: 14px;
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   --nav-h: 72px;
-  --serif: "Didot", "Bodoni 72", "Playfair Display", "Times New Roman", Georgia, serif;
+  --serif: "Playfair Display", "Didot", "Bodoni 72", Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter, sans-serif;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -245,9 +272,9 @@ ul { margin: 0; padding: 0; list-style: none; }
 .display {
   font-family: var(--serif);
   font-size: clamp(38px, 11vw, 54px);
-  line-height: 0.98;
-  letter-spacing: -0.025em;
-  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  font-weight: 500;
 }
 .display em {
   font-style: italic;
@@ -496,7 +523,11 @@ ul { margin: 0; padding: 0; list-style: none; }
   background: rgba(22, 18, 27, 0.96);
   border: 1px solid var(--line-gold);
   box-shadow: var(--shadow);
-  animation: rise-in 0.35s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+  animation: banner-in 0.35s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+@keyframes banner-in {
+  from { opacity: 0; transform: translate(-50%, 14px) scale(0.98); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
 .install-banner .install-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .install-banner .install-text strong { font-size: 13px; }
@@ -505,6 +536,37 @@ ul { margin: 0; padding: 0; list-style: none; }
 .install-banner .install-x .fa-solid { font-size: 14px; }
 body:has(.bottom-nav) .install-banner { bottom: calc(var(--nav-h) + 10px + var(--safe-bottom)); }
 body:has(.sticky-cta) .install-banner { bottom: calc(122px + var(--safe-bottom)); }
+
+/* ------------------------------------------------------- update prompt */
+.update-banner {
+  position: fixed; z-index: 95;
+  left: 50%; transform: translateX(-50%);
+  bottom: calc(14px + var(--safe-bottom));
+  width: min(92vw, 440px);
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 999px;
+  background: rgba(24, 16, 44, 0.96);
+  border: 1px solid var(--line-gold);
+  box-shadow: var(--shadow);
+  animation: banner-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.update-banner .update-icon {
+  width: 30px; height: 30px; flex: none; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(167, 139, 250, 0.16); color: var(--gold); font-size: 13px;
+}
+.update-banner .update-text { flex: 1; font-size: 12.5px; font-weight: 600; min-width: 0; }
+.update-banner .update-x {
+  width: 30px; height: 30px; flex: none; border-radius: 50%;
+  display: grid; place-items: center;
+  background: transparent; border: 0; color: var(--muted);
+}
+.update-banner .update-x .fa-solid { font-size: 13px; }
+body:has(.bottom-nav) .update-banner { bottom: calc(var(--nav-h) + 10px + var(--safe-bottom)); }
+body:has(.sticky-cta) .update-banner { bottom: calc(122px + var(--safe-bottom)); }
+body:has(.bottom-nav) .install-banner { bottom: calc(var(--nav-h) + 76px + var(--safe-bottom)); }
+body:has(.sticky-cta) .install-banner { bottom: calc(188px + var(--safe-bottom)); }
 
 /* ---------------------------------------------------------------- modal */
 .modal {

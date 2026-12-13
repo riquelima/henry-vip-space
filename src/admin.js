@@ -416,6 +416,19 @@ router.post(
       );
       sync.syncMedia(id).catch(() => {});
 
+      // Push em tempo real para quem tem o app/notificações ativos.
+      push
+        .sendToAll(
+          {
+            title: visibility === 'vip' ? 'Conteúdo novo no VIP' : 'Conteúdo novo no Espaço',
+            body: title,
+            url: '/vip',
+            tag: 'conteudo-novo',
+          },
+          visibility === 'vip' ? 'subscribers' : 'all',
+        )
+        .catch(() => {});
+
       res.status(201).json({ ok: true, id });
     } catch (error) {
       cleanup(tmpFiles);

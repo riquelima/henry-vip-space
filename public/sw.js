@@ -1,5 +1,6 @@
-/* Henry VIP Space · service worker (push + cache PWA) */
-const VERSION = 'hv-v3';
+/* Henry VIP Space · service worker (push + cache PWA)
+   A versão é injetada pelo servidor (hash dos assets) a cada request. */
+const VERSION = 'hv-dev';
 const CORE = [
   '/',
   '/assets/app.css',
@@ -9,6 +10,9 @@ const CORE = [
   '/vendor/fontawesome/webfonts/fa-solid-900.woff2',
   '/vendor/fontawesome/webfonts/fa-regular-400.woff2',
   '/vendor/fontawesome/webfonts/fa-brands-400.woff2',
+  '/vendor/fonts/playfair-500.woff2',
+  '/vendor/fonts/playfair-600.woff2',
+  '/vendor/fonts/playfair-500i.woff2',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/manifest.webmanifest',
@@ -16,12 +20,16 @@ const CORE = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(VERSION)
-      .then((cache) => cache.addAll(CORE).catch(() => {}))
-      .then(() => self.skipWaiting()),
-  );
+  // Nunca pula a espera aqui: quem decide é a página (SKIP_WAITING).
+  // Primeira instalação: a página ativa na hora (sem controller).
+  // Atualização: a página mostra o banner discreto e ativa após o clique.
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(CORE).catch(() => {})));
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {

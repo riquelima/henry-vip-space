@@ -1,6 +1,8 @@
 'use strict';
 
 const path = require('node:path');
+const fs = require('node:fs');
+const crypto = require('node:crypto');
 const http = require('node:http');
 const express = require('express');
 const config = require('./config');
@@ -65,16 +67,41 @@ app.use('/icons', express.static(path.join(config.publicDir, 'icons'), { maxAge:
 // Font Awesome Free (self-hosted, vendor/)
 app.use('/vendor/fontawesome', express.static(path.join(config.publicDir, 'vendor', 'fontawesome'), { maxAge: config.isProd ? '7d' : 0 }));
 app.use('/vendor/gsap', express.static(path.join(config.publicDir, 'vendor', 'gsap'), { maxAge: config.isProd ? '7d' : 0 }));
+app.use('/vendor/fonts', express.static(path.join(config.publicDir, 'vendor', 'fonts'), { maxAge: config.isProd ? '7d' : 0 }));
 
 app.get('/favicon.svg', (req, res) => res.sendFile(path.join(config.publicDir, 'icons', 'mark.svg')));
 app.get('/robots.txt', (req, res) => res.type('text/plain').sendFile(path.join(config.publicDir, 'robots.txt')));
 app.get('/manifest.webmanifest', (req, res) =>
   res.type('application/manifest+json').sendFile(path.join(config.publicDir, 'manifest.webmanifest')),
 );
+function swVersion() {
+  // Hash dos assets principais: qualquer mudança de CSS/JS muda a versão do
+  // SW automaticamente (o navegador detecta o novo sw.js e oferece update).
+  const files = [
+    path.join(config.publicDir, 'assets', 'app.css'),
+    path.join(config.publicDir, 'assets', 'common.js'),
+    path.join(config.publicDir, 'vendor', 'gsap', 'gsap.min.js'),
+    path.join(config.publicDir, 'vendor', 'fontawesome', 'css', 'all.min.css'),
+  ];
+  const hash = crypto.createHash('sha256');
+  for (const file of files) {
+    try {
+      hash.update(fs.readFileSync(file));
+    } catch {}
+  }
+  return `hv-${hash.digest('hex').slice(0, 10)}`;
+}
+
 app.get('/sw.js', (req, res) => {
   res.setHeader('Service-Worker-Allowed', '/');
   res.setHeader('Cache-Control', 'no-cache');
-  res.type('application/javascript').sendFile(path.join(config.publicDir, 'sw.js'));
+  res.type('application/javascript');
+  try {
+    const source = fs.readFileSync(path.join(config.publicDir, 'sw.js'), 'utf8');
+    res.send(source.replace(/const VERSION = '[^']*';/, `const VERSION = '${swVersion()}';`));
+  } catch {
+    res.sendFile(path.join(config.publicDir, 'sw.js'));
+  }
 });
 
 const pages = {
