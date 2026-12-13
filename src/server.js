@@ -112,10 +112,13 @@ app.get('/sw.js', (req, res) => {
   res.status(404).end();
 });
 
+// Sem tela de cadastro: quem procura criar conta vai direto pro Pix
+// (a conta é criada automaticamente quando o pagamento é identificado).
+app.get('/criar-conta', (req, res) => res.redirect(302, '/assinar'));
+
 const pages = {
   '/': 'index.html',
   '/entrar': 'entrar.html',
-  '/criar-conta': 'criar-conta.html',
   '/assinar': 'assinar.html',
   '/pix': 'pix.html',
   '/vip': 'vip.html',

@@ -343,7 +343,7 @@
   function showInstallBanner() {
     if (isStandalone() || installDismissed()) return;
     if (document.querySelector('.install-banner')) return;
-    const allowed = ['/', '/vip', '/conta', '/entrar', '/assinar', '/criar-conta'];
+    const allowed = ['/', '/vip', '/conta', '/entrar', '/assinar'];
     if (!allowed.includes(location.pathname)) return;
     const el = document.createElement('div');
     el.className = 'install-banner';
