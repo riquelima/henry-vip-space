@@ -173,8 +173,10 @@ router.post('/auth/login', async (req, res) => {
   });
 });
 
-router.post('/auth/logout', (req, res) => {
-  destroySession(req.sessionToken);
+router.post('/auth/logout', async (req, res) => {
+  // Apaga local + espelho antes de responder: sem isso a próxima requisição
+  // restauraria a sessão do Supabase e o usuário continuaria logado.
+  await destroySession(req.sessionToken);
   clearSessionCookie(res);
   res.json({ ok: true });
 });

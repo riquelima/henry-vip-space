@@ -7,6 +7,8 @@ const config = require('./config');
 const sync = require('./supabase-sync');
 
 const COOKIE = 'hv_session';
+// Tokens encerrados neste processo: nunca restauram do espelho depois do logout.
+const revoked = new Set();
 // Sessão permanente na prática: quem pagou fica logado até clicar em Sair.
 // 10 anos de cookie + renovação automática perto do vencimento + restauração
 // pelo Supabase numa instância fria (ver supabase-sync.restoreSession).
@@ -53,9 +55,11 @@ function createSession(userId) {
 }
 
 function destroySession(token) {
-  if (!token) return;
+  if (!token) return Promise.resolve();
+  revoked.add(token);
   run('DELETE FROM sessions WHERE token = ?', token);
-  sync.deleteSession(token).catch(() => {});
+  // Devolve a promessa: no logout o servidor espera o espelho apagar também.
+  return sync.deleteSession(token).catch(() => {});
 }
 
 function userFromSession(token) {
@@ -96,7 +100,7 @@ async function attachUser(req, res, next) {
 
   // Instância fria (Vercel): o SQLite local foi embora, mas a sessão
   // espelhada no Supabase restaura usuário + assinatura + planos + mídia.
-  if (token && !req.user) {
+  if (token && !req.user && !revoked.has(token)) {
     try {
       if (await sync.restoreSession(token)) {
         req.user = userFromSession(token);
