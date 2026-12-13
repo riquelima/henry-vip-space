@@ -1,7 +1,9 @@
 /* chat do assinante */
 (() => {
   'use strict';
-  const { $, api, timeBR, escapeHtml, toast, requireUser } = HV;
+  const { $, api, timeBR, escapeHtml, toast, requireUser, initNav } = HV;
+
+  initNav('chat');
 
   const body = $('#chatBody');
   const input = $('#chatText');

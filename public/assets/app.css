@@ -669,12 +669,12 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 /* transição de tela na troca de aba: conteúdo rola em 3D (flip) e o ícone
    da aba tocada gira 360°. Logado, a sessão atravessa todas as telas. */
-.page { animation: pageIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.page, .chat-page { animation: pageIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes pageIn {
   from { opacity: 0; transform: perspective(900px) rotateX(11deg) translateY(16px); filter: blur(6px); }
   to { opacity: 1; transform: perspective(900px) rotateX(0deg) translateY(0); filter: blur(0); }
 }
-.page.page-leave {
+.page.page-leave, .chat-page.page-leave {
   animation: none;
   transition: transform 0.27s ease-in, opacity 0.27s ease-in, filter 0.27s ease-in;
   transform: perspective(900px) rotateX(-54deg) translateY(-12px);
@@ -693,7 +693,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   to { transform: rotateX(360deg) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .page { animation: none; }
+  .page, .chat-page { animation: none; }
   .nav-item.rolling .fa-solid, .nav-item.rolling .fa-regular, .nav-item.rolling .fa-brands { animation: none; }
 }
 
@@ -920,7 +920,7 @@ body:has(.sticky-cta) .install-banner { bottom: calc(188px + var(--safe-bottom))
 .viewer-note { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 10px; color: rgba(255, 255, 255, 0.32); z-index: 3; pointer-events: none; }
 
 /* ------------------------------------------------------------------ chat */
-.chat-page { display: flex; flex-direction: column; height: 100dvh; padding: 0; overflow: hidden; }
+.chat-page { display: flex; flex-direction: column; height: 100dvh; padding: 0 0 calc(var(--nav-h) + var(--safe-bottom)); overflow: hidden; }
 .chat-head { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); background: rgba(16, 11, 29, 0.88); backdrop-filter: blur(14px); }
 .chat-head .avatar { width: 44px; height: 44px; position: relative; border: 1px solid rgba(221, 184, 255, 0.5); }
 .chat-head .avatar::after {
@@ -947,7 +947,7 @@ body:has(.sticky-cta) .install-banner { bottom: calc(188px + var(--safe-bottom))
 .bubble .time { display: block; font-family: var(--mono); font-size: 10.5px; font-variant-numeric: tabular-nums; opacity: 0.65; margin-top: 4px; text-align: right; }
 .bubble.me .time { color: rgba(246, 230, 255, 0.8); opacity: 1; }
 .bubble.them .time { text-align: left; }
-.chat-input-wrap { padding: 10px 14px calc(10px + var(--safe-bottom)); border-top: 1px solid var(--line); background: rgba(9, 7, 12, 0.92); }
+.chat-input-wrap { padding: 10px 14px calc(10px + var(--safe-bottom)); border-top: 1px solid var(--line); background: #09070c; }
 .chat-input { display: flex; align-items: flex-end; gap: 8px; }
 .chat-input textarea {
   flex: 1; resize: none; min-height: 48px; max-height: 120px;

@@ -788,7 +788,7 @@
         }
         event.preventDefault();
         leaving = true;
-        const page = $('.page');
+        const page = $('.page') || $('.chat-page');
         if (page) page.classList.add('page-leave');
         setTimeout(() => {
           location.href = href;
