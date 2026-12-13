@@ -6,6 +6,7 @@ const { get, run, db, uid, nowIso, getSetting } = require('./db');
 const { hashPassword } = require('./auth');
 const efi = require('./efi');
 const sync = require('./supabase-sync');
+const config = require('./config');
 
 // ------------------------------------------------------------------ BR Code
 function emv(id, value) {
@@ -278,6 +279,18 @@ async function confirmPayment(paymentId, source = 'admin', payer = {}) {
       sync.syncSubscription(subId),
       sync.syncNotification(ntfId),
     ]);
+    // Novo assinante: push para o admin (se ele tiver notificações ativas).
+    try {
+      const push = require('./push');
+      push
+        .sendToUser(config.adminUserId, {
+          title: 'Novo assinante no Espaço VIP',
+          body: `${payerName || 'Novo assinante'} assinou ${plan ? plan.name : 'o VIP'}.`,
+          url: '/admin',
+          tag: 'novo-assinante',
+        })
+        .catch(() => {});
+    } catch {}
     return {
       payment: get('SELECT * FROM payments WHERE id = ?', paymentId),
       subscriptionId: subId,

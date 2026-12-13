@@ -1,7 +1,7 @@
 /* painel do administrador */
 (() => {
   'use strict';
-  const { $, $$, icon, api, money, dateBR, timeBR, toast, escapeHtml, initial } = HV;
+  const { $, $$, icon, api, money, dateBR, timeBR, toast, escapeHtml, initial, enablePush } = HV;
 
   const state = {
     me: null,
@@ -511,6 +511,21 @@
       $('#notifyUserField').classList.add('hidden');
       loadNotifyHistory();
     } catch (error) { toast(error.message, 'error'); }
+  });
+
+  $('#adminPushBtn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span> Ativando…';
+    try {
+      await enablePush();
+      toast('Notificações ativadas neste aparelho.', 'ok');
+      btn.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Notificações ativas';
+    } catch (error) {
+      toast(error.message, 'error');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-bell" aria-hidden="true"></i> Ativar notificações neste aparelho';
+    }
   });
 
   $('#testPushBtn')?.addEventListener('click', async () => {
