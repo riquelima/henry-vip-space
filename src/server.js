@@ -96,8 +96,9 @@ app.get('/sw.js', (req, res) => {
   res.setHeader('Service-Worker-Allowed', '/');
   res.setHeader('Cache-Control', 'no-cache');
   res.type('application/javascript');
-  // Template fora do public/: na Vercel, arquivo estático em public/ venceria a rota.
+  // Template com nome próprio: um public/sw.js estático venceria esta rota na Vercel.
   const candidates = [
+    path.join(config.publicDir, 'sw-template.js'),
     path.join(__dirname, 'sw.template.js'),
     path.join(config.publicDir, 'sw.js'),
   ];
