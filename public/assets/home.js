@@ -23,12 +23,12 @@
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const FALLBACK = [
-    { title: 'bastidores', ph: 'ph-a', icon: 'video' },
-    { title: 'sem corte', ph: 'ph-b', icon: 'play' },
-    { title: 'só meu', ph: 'ph-c', icon: 'heart' },
-    { title: 'exclusivo', ph: 'ph-d', icon: 'spark' },
-    { title: 'direto comigo', ph: 'ph-e', icon: 'chat' },
-    { title: 'vem pro VIP', ph: 'ph-f', icon: 'crown' },
+    { title: 'Conteúdo quente', ph: 'ph-a' },
+    { title: 'Exclusivo', ph: 'ph-b' },
+    { title: 'O que você não vê no X', ph: 'ph-c' },
+    { title: 'Sem corte', ph: 'ph-d' },
+    { title: 'Direto comigo', ph: 'ph-e' },
+    { title: 'Só pra assinantes', ph: 'ph-f' },
   ];
 
   let items = FALLBACK;
@@ -56,8 +56,9 @@
   }
 
   function captionFor(item) {
-    const iconName = item.type === 'video' ? 'play' : item.type === 'photo' ? 'photo' : item.icon || 'spark';
-    return `<span class="viral-shade"></span><span class="viral-caption">${icon(iconName)} ${escapeHtml(item.title || 'Henry VIP')}</span>`;
+    const iconName = item.type === 'video' ? 'play' : item.type === 'photo' ? 'photo' : item.icon;
+    const prefix = item.id && iconName ? `${icon(iconName)} ` : '';
+    return `<span class="viral-shade"></span><span class="viral-caption">${prefix}${escapeHtml(item.title || 'Henry VIP')}</span>`;
   }
 
   function fillSlot(slot, item, asVideo) {
@@ -65,7 +66,7 @@
     slot.innerHTML = '';
     if (!item) return;
     if (!item.id) {
-      slot.innerHTML = `<div class="viral-fallback ${escapeHtml(item.ph || 'ph-a')}"><span class="viral-fallback-icon">${icon(item.icon || 'spark')}</span></div>${captionFor(item)}`;
+      slot.innerHTML = `<div class="viral-fallback ${escapeHtml(item.ph || 'ph-a')}"></div>${captionFor(item)}`;
       return;
     }
     if (asVideo && item.type === 'video') {

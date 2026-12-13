@@ -508,7 +508,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   font-family: var(--serif);
   font-style: italic;
   font-weight: 600;
-  font-size: clamp(30px, 9vw, 42px);
+  font-size: clamp(25px, 7.2vw, 40px);
   line-height: 1.1;
   letter-spacing: -0.01em;
   background: linear-gradient(110deg, var(--cyan), var(--gold) 48%, var(--rose));
