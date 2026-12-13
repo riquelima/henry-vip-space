@@ -1004,8 +1004,14 @@ body:has(.bottom-nav) .update-banner { bottom: calc(var(--nav-h) + 122px + var(-
 .viewer-top {
   position: absolute; top: 0; left: 0; right: 0; z-index: 3;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 14px 16px calc(14px);
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.75), transparent);
+}
+.viewer-top .icon-btn {
+  width: 44px; height: 44px; flex: none;
+  background: rgba(0, 0, 0, 0.45);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff; font-size: 16px;
 }
 .viewer-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70vw; }
 .viewer-stage { flex: 1; display: grid; place-items: center; overflow: hidden; position: relative; }
