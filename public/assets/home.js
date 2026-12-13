@@ -375,6 +375,60 @@
     }, true);
   }
 
+  // --------------------------------------- rotating headline (efeito 3D suave)
+  const phraseEl = $('#heroPhrase');
+  if (phraseEl && items) {
+    const PHRASES = [
+      { t: 'Entre no meu ', em: 'Espaço VIP' },
+      { icon: 'fire', t: '+150 ', em: 'posts' },
+      { t: 'Assine ', em: 'agora' },
+      { t: 'Conteúdo ', em: 'exclusivo' },
+      { t: 'Só para ', em: 'assinantes' },
+    ];
+    const phraseHTML = (p) =>
+      `${p.icon ? `<i class="fa-solid fa-${p.icon}" aria-hidden="true"></i>` : ''}${escapeHtml(p.t)}<em>${escapeHtml(p.em)}</em>`;
+    let phraseIdx = 0;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reducedMotion) {
+      const rotatePhrase = () => {
+        if (document.hidden) return;
+        phraseIdx = (phraseIdx + 1) % PHRASES.length;
+        const next = PHRASES[phraseIdx];
+        if (window.gsap) {
+          gsap.to(phraseEl, {
+            rotationX: -78,
+            y: -6,
+            autoAlpha: 0,
+            filter: 'blur(4px)',
+            duration: 0.36,
+            ease: 'power2.in',
+            transformOrigin: '50% 100%',
+            onComplete: () => {
+              phraseEl.innerHTML = phraseHTML(next);
+              gsap.fromTo(
+                phraseEl,
+                { rotationX: 78, y: 10, autoAlpha: 0, filter: 'blur(4px)' },
+                {
+                  rotationX: 0,
+                  y: 0,
+                  autoAlpha: 1,
+                  filter: 'blur(0px)',
+                  duration: 0.62,
+                  ease: 'power3.out',
+                  transformOrigin: '50% 0%',
+                  clearProps: 'filter,transform',
+                },
+              );
+            },
+          });
+        } else {
+          phraseEl.innerHTML = phraseHTML(next);
+        }
+      };
+      setTimeout(() => setInterval(rotatePhrase, 2800), 3200);
+    }
+  }
+
   loadMe();
   loadPlans();
   loadGallery();
