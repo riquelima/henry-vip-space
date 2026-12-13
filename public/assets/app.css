@@ -664,7 +664,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   bottom: 0; width: 100%; max-width: 448px;
   height: calc(var(--nav-h) + var(--safe-bottom));
   padding: 0 8px var(--safe-bottom);
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(3, 1fr);
   background: #0a080d;
   border-top: 1px solid var(--line);
   backdrop-filter: blur(18px);
