@@ -123,3 +123,19 @@ Toda a interface consome diretamente os tokens definidos em DESIGN.md e compilad
 ---
 
 Veja também a pasta `prototipos/` para recriar todo o design baseado no protótipo. A integração com o Efí Bank continua.
+
+## 7. Importação de conteúdo do Privacy (descoberta via Chrome logado)
+
+Perfil do criador (`henripauzudo`): **150 postagens · 176 vídeos · 1 foto** (contadores exibidos no perfil).
+
+Endpoints reais capturados no browser logado do criador (sessão dele):
+
+- **Timeline paginada:** `GET https://service.privacy.com.br/timelinequeries/profile/{offset}/10/henripauzudo` → `{ items: [10 posts] }`
+  - Post: `postId, description (legenda), publishedDate, mediaCount, isUnlocked, price, medias[]…`
+  - Mídia: `mediaId, type (video/photo), url, thumbUrl, time (duração), width, height (1080×1920), maxResolution, isLocked, drmMediaId`
+- **Destaques:** `GET /timelinequeries/highlights/0/15/henripauzudo`
+- **Token de vídeo:** `POST https://service.privacy.com.br/mediavideotoken/generate` → playback HLS em `https://video.privacy.com.br/<hash>/hls/<mediaId>-<ts>--henripauzudo.m3u8` (variante 720p `…_Ott_Hls_Ts_Avc_Aac_720p_1.8Mbps_qvbr.m3u8`)
+- **Thumbs/fotos:** `https://image.privacy.com.br/w1080/<base64 bucket+key>` (buckets `serverlessvideohandlerprivacy-destination-*` p/ thumbs de vídeo, `serverlessimagehandler*` p/ fotos)
+- **Auth:** Bearer JWT em memória da SPA (capturável via hook de `fetch`/`XHR` na página logada; fetch manual sem o header é bloqueado por CORS). Receita antiga de login na pasta `Drael.sh/Privacy` (`POST /auth/login` + cookie `device_token`).
+
+Plano do importador: paginar a timeline com a sessão → para cada mídia, baixar (`url` direta ou HLS remontado via ffmpeg) → subir pro **R2** → criar no Henry VIP (públicos no palco da home, bloqueados só no feed VIP, legenda do post como título). As URLs do Privacy são assinadas e expiram — por isso o download + re-hospedagem, nunca hotlink.
