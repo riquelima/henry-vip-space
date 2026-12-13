@@ -983,7 +983,9 @@ body:has(.bottom-nav) .update-banner { bottom: calc(var(--nav-h) + 122px + var(-
   display: grid; place-items: center;
   background: linear-gradient(145deg, #9333ea, #aa0266);
   color: #ffffff; font-family: var(--serif); font-weight: 700; font-size: 14px;
+  overflow: hidden;
 }
+.avatar > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .avatar.dark { background: var(--surface-3); color: var(--gold); border: 1px solid var(--line); }
 
 /* --------------------------------------------------------------- account */
