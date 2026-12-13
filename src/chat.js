@@ -4,6 +4,7 @@ const { WebSocketServer } = require('ws');
 const { get, run, uid, nowIso } = require('./db');
 const { parseCookies, userFromSession, COOKIE } = require('./auth');
 const sync = require('./supabase-sync');
+const config = require('./config');
 
 const userSockets = new Map(); // userId -> Set<ws>
 const adminSockets = new Set();
@@ -160,6 +161,18 @@ function setupChat(server) {
             userName: user.name,
             message,
           });
+          // Admin também recebe push quando o assinante manda mensagem.
+          try {
+            const push = require('./push');
+            push
+              .sendToUser(config.adminUserId, {
+                title: `Nova mensagem de ${user.name || 'assinante'}`,
+                body: body.length > 90 ? body.slice(0, 90) + '…' : body,
+                url: '/admin',
+                tag: 'admin-chat',
+              })
+              .catch(() => {});
+          } catch {}
         } else {
           deliverToUser(targetId, { type: 'message', message });
           deliverToAdmins({ type: 'admin:sent', userId: targetId, message });

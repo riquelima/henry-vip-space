@@ -581,7 +581,12 @@ router.post('/admin/chats/:userId/message', (req, res) => {
   chat.deliverToUser(user.id, { type: 'message', message });
   chat.deliverToAdmins({ type: 'admin:sent', userId: user.id, message });
   push
-    .sendToUser(user.id, { title: 'Henry VIP', body, url: '/chat', tag: 'chat' })
+    .sendToUser(user.id, {
+      title: 'Henry VIP',
+      body: body.length > 90 ? body.slice(0, 90) + '…' : body,
+      url: '/chat',
+      tag: 'chat',
+    })
     .catch(() => {});
   res.status(201).json({ message });
 });

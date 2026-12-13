@@ -458,6 +458,15 @@ router.post('/chat/message', requireAuth, (req, res) => {
   } catch {
     // ws opcional
   }
+  // Push para o admin quando o assinante escreve (mesmo sem WS conectado).
+  push
+    .sendToUser(config.adminUserId, {
+      title: `Nova mensagem de ${req.user.name || 'assinante'}`,
+      body: body.length > 90 ? body.slice(0, 90) + '…' : body,
+      url: '/admin',
+      tag: 'admin-chat',
+    })
+    .catch(() => {});
   res.status(201).json({ message });
 });
 

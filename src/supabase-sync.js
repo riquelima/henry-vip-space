@@ -305,11 +305,12 @@ async function restoreSession(token) {
     }
     const localUserId = localUser.id;
 
-    const [plans, subs, media, pushRows] = await Promise.all([
+    const [plans, subs, media, pushRows, msgRows] = await Promise.all([
       restGet('hv_plans', 'select=*'),
       restGet('hv_subscriptions', `user_id=eq.${encodeURIComponent(u.id)}&select=*`),
       restGet('hv_media', 'select=*&order=created_at.desc&limit=500'),
       restGet('hv_push_subscriptions', `user_id=eq.${encodeURIComponent(u.id)}&select=*`),
+      restGet('hv_messages', `user_id=eq.${encodeURIComponent(u.id)}&select=*&order=created_at.desc&limit=500`),
     ]);
 
     for (const p of plans || []) {
@@ -342,6 +343,15 @@ async function restoreSession(token) {
            VALUES (?, ?, ?, ?, ?, ?)
            ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth`,
           ps.id, localUserId, ps.endpoint, ps.p256dh, ps.auth, ps.created_at,
+        );
+      } catch {}
+    }
+    // Histórico do chat não se perde numa instância fria.
+    for (const msg of msgRows || []) {
+      try {
+        run(
+          'INSERT OR IGNORE INTO messages (id, user_id, sender, body, created_at, read_at) VALUES (?, ?, ?, ?, ?, ?)',
+          msg.id, localUserId, msg.sender, msg.body, msg.created_at, msg.read_at || null,
         );
       } catch {}
     }
