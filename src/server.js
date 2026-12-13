@@ -76,6 +76,22 @@ app.get('/robots.txt', (req, res) => res.type('text/plain').sendFile(path.join(c
 app.get('/manifest.webmanifest', (req, res) =>
   res.type('application/manifest+json').sendFile(path.join(config.publicDir, 'manifest.webmanifest')),
 );
+// Manifest próprio do painel: instalado pelo /admin, abre no /admin.
+app.get('/admin.webmanifest', (req, res) => {
+  let base = {};
+  try {
+    base = JSON.parse(fs.readFileSync(path.join(config.publicDir, 'manifest.webmanifest'), 'utf8'));
+  } catch {}
+  res.type('application/manifest+json').json({
+    ...base,
+    id: '/admin',
+    name: 'Henry VIP Admin',
+    short_name: 'HV Admin',
+    description: 'Painel do administrador do Henry VIP Space.',
+    start_url: '/admin',
+    scope: '/',
+  });
+});
 function swVersion() {
   // Hash dos assets principais: qualquer mudança de CSS/JS muda a versão do
   // SW automaticamente (o navegador detecta o novo sw.js e oferece update).

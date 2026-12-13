@@ -37,8 +37,9 @@
       if (!email || !password) return showError('Preencha e-mail e senha.');
       loading(btn, true, 'Entrando...');
       try {
-        await api('/api/auth/login', { method: 'POST', body: { email, password } });
-        location.href = next || '/vip';
+        const data = await api('/api/auth/login', { method: 'POST', body: { email, password } });
+        // Admin logado pela área do assinante cai direto no painel.
+        location.href = next || (data.user && data.user.role === 'admin' ? '/admin' : '/vip');
       } catch (error) {
         showError(error.message);
         loading(btn, false);
