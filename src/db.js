@@ -75,6 +75,8 @@ CREATE TABLE IF NOT EXISTS media (
   description TEXT,
   file_path TEXT NOT NULL,
   poster_path TEXT,
+  preview_path TEXT,
+  blur_path TEXT,
   mime TEXT,
   size INTEGER DEFAULT 0,
   duration REAL DEFAULT 0,
@@ -178,6 +180,14 @@ CREATE INDEX IF NOT EXISTS idx_media_visibility ON media(visibility, created_at)
       throw error;
     }
   }
+}
+
+// media.preview_path/blur_path: prévias públicas curtas (a desfocada é
+// gerada já desfocada no servidor, não é só CSS).
+{
+  const cols = db.prepare('PRAGMA table_info(media)').all();
+  if (!cols.some((c) => c.name === 'preview_path')) db.exec('ALTER TABLE media ADD COLUMN preview_path TEXT');
+  if (!cols.some((c) => c.name === 'blur_path')) db.exec('ALTER TABLE media ADD COLUMN blur_path TEXT');
 }
 
 // plans.hours: planos curtos (ex.: VIP Fap Rápido, 6h) somam horas aos dias.

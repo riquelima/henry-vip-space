@@ -126,6 +126,8 @@ const mediaRow = (m) =>
     description: m.description || null,
     file_path: m.file_path,
     poster_path: m.poster_path || null,
+    preview_path: m.preview_path || null,
+    blur_path: m.blur_path || null,
     mime: m.mime || null,
     size: m.size || 0,
     duration: m.duration || 0,
@@ -326,9 +328,9 @@ async function restoreSession(token) {
     }
     for (const m of media || []) {
       run(
-        `INSERT OR IGNORE INTO media (id, type, title, description, file_path, poster_path, mime, size, duration, visibility, status, sort, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        m.id, m.type, m.title, m.description, m.file_path, m.poster_path, m.mime, m.size, m.duration, m.visibility, m.status, m.sort, m.created_at,
+        `INSERT OR IGNORE INTO media (id, type, title, description, file_path, poster_path, preview_path, blur_path, mime, size, duration, visibility, status, sort, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        m.id, m.type, m.title, m.description, m.file_path, m.poster_path, m.preview_path || null, m.blur_path || null, m.mime, m.size, m.duration, m.visibility, m.status, m.sort, m.created_at,
       );
     }
     // Sem isto, /api/me diz hasPush=false numa instância fria e o banner de
@@ -375,9 +377,9 @@ async function pullPublic() {
     }
     for (const m of media || []) {
       run(
-        `INSERT OR IGNORE INTO media (id, type, title, description, file_path, poster_path, mime, size, duration, visibility, status, sort, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        m.id, m.type, m.title, m.description, m.file_path, m.poster_path, m.mime, m.size, m.duration, m.visibility, m.status, m.sort, m.created_at,
+        `INSERT OR IGNORE INTO media (id, type, title, description, file_path, poster_path, preview_path, blur_path, mime, size, duration, visibility, status, sort, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        m.id, m.type, m.title, m.description, m.file_path, m.poster_path, m.preview_path || null, m.blur_path || null, m.mime, m.size, m.duration, m.visibility, m.status, m.sort, m.created_at,
       );
     }
     return true;

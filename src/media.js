@@ -64,6 +64,17 @@ function fileUrl(media, userId) {
   return `/api/media/${media.id}/file?t=${encodeURIComponent(token)}`;
 }
 
+// Prévias públicas curtas (a desfocada já é desfocada no arquivo).
+function previewUrl(media, userId) {
+  const token = makeToken(media.id, userId, 'preview', 3600);
+  return `/api/media/${media.id}/file?kind=preview&t=${encodeURIComponent(token)}`;
+}
+
+function blurUrl(media, userId) {
+  const token = makeToken(media.id, userId, 'blur', 3600);
+  return `/api/media/${media.id}/file?kind=blur&t=${encodeURIComponent(token)}`;
+}
+
 // --------------------------------------------------------------- file serve
 function sendMediaFile(req, res, filePath, mimeType) {
   let stat;
@@ -137,10 +148,17 @@ function resolvePosterFile(media) {
 // Serve o arquivo/poster do storage configurado (R2 ou disco local),
 // mantendo os mesmos headers de proteção do sendMediaFile.
 async function sendStoredMedia(req, res, media, kind) {
-  const isPoster = kind === 'poster';
-  const usePoster = isPoster && media.type !== 'photo';
-  const key = usePoster ? storage.posterKey(media) : storage.mediaKey(media);
-  const mimeType = usePoster ? 'image/jpeg' : media.mime;
+  const usePoster = kind === 'poster' && media.type !== 'photo';
+  const key =
+    kind === 'preview'
+      ? media.preview_path
+      : kind === 'blur'
+        ? media.blur_path
+        : usePoster
+          ? storage.posterKey(media)
+          : storage.mediaKey(media);
+  const mimeType =
+    kind === 'preview' || kind === 'blur' ? 'video/mp4' : usePoster ? 'image/jpeg' : media.mime;
 
   if (storage.isR2Configured()) {
     let opened;
@@ -227,6 +245,8 @@ module.exports = {
   canAccess,
   posterUrl,
   fileUrl,
+  previewUrl,
+  blurUrl,
   sendMediaFile,
   sendStoredMedia,
   resolveMediaFile,

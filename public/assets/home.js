@@ -79,7 +79,9 @@
       video.className = 'viral-media';
       slot.appendChild(video);
       slot.insertAdjacentHTML('beforeend', captionFor(item));
-      tokenFor(item).then((url) => {
+      // Conteúdo VIP: toca só a prévia curta (15 s), nunca o arquivo completo.
+      const srcPromise = item.locked && item.previewUrl ? Promise.resolve(item.previewUrl) : tokenFor(item);
+      srcPromise.then((url) => {
         if (!url || !document.body.contains(video)) return;
         video.src = url;
         if (!paused && !REDUCED) video.play().catch(() => {});
@@ -225,9 +227,10 @@
     idx = 0;
     renderBars();
     show(0, 1);
-    // Pré-carrega os tokens dos vídeos públicos para o corte não travar.
+    // Pré-carrega os vídeos públicos; conteúdo VIP usa a prévia (nunca o
+    // token do arquivo completo, que exige assinatura).
     for (const item of items) {
-      if (item.type === 'video') tokenFor(item);
+      if (item.type === 'video' && !item.locked) tokenFor(item);
     }
   }
 
@@ -302,10 +305,42 @@
   }
 
   // ---------------------------------------------------------------- gallery
+  // Grade inferior: prévias VIP já desfocadas no servidor, rodando em loop e
+  // trocando o conjunto a cada 30 s (sempre aparece coisa diferente).
+  function buildTeasers(list) {
+    const grid = document.querySelector('.teaser-grid');
+    if (!grid || !list.length) return;
+    const pool = list.slice();
+    let offset = 0;
+    const render = () => {
+      const picks = [];
+      for (let k = 0; k < 4 && k < pool.length; k++) picks.push(pool[(offset + k) % pool.length]);
+      grid.innerHTML = picks
+        .map(
+          (it) => `
+          <div class="teaser teaser-live">
+            <video muted loop playsinline preload="metadata" src="${escapeHtml(it.blurUrl)}"></video>
+            <span class="tag badge">VIP</span>
+            <div class="lock">${icon('lock')}</div>
+            <div class="teaser-title">${escapeHtml(it.title || 'Prévia VIP')}</div>
+          </div>`,
+        )
+        .join('');
+      for (const v of grid.querySelectorAll('video')) {
+        v.play().catch(() => {});
+      }
+      offset = (offset + picks.length) % pool.length;
+      setTimeout(render, 30000);
+    };
+    render();
+  }
+
   async function loadGallery() {
     try {
       const data = await api('/api/gallery');
-      if (data.items && data.items.length >= 1) buildStage(data.items);
+      const items = (data && data.items) || [];
+      if (items.length >= 1) buildStage(items);
+      buildTeasers(items.filter((it) => it.blurUrl));
     } catch {
       // mantém placeholders
     }

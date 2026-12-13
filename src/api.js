@@ -21,6 +21,8 @@ const {
   canAccess,
   posterUrl,
   fileUrl,
+  previewUrl,
+  blurUrl,
   sendStoredMedia,
 } = require('./media');
 const pix = require('./pix');
@@ -44,6 +46,9 @@ function mediaCard(row, userId) {
     visibility: row.visibility,
     createdAt: row.created_at,
     posterUrl: posterUrl(row, userId),
+    locked: row.visibility === 'vip',
+    previewUrl: row.preview_path ? previewUrl(row, userId) : null,
+    blurUrl: row.blur_path ? blurUrl(row, userId) : null,
   };
 }
 
@@ -242,8 +247,11 @@ router.post('/auth/access', async (req, res) => {
 
 // ------------------------------------------------------------------ media
 router.get('/gallery', (req, res) => {
+  // Vitrine pública: mídias públicas + prévias curtas de conteúdo VIP.
   const rows = all(
-    "SELECT * FROM media WHERE visibility = 'public' AND status = 'ready' ORDER BY sort DESC, created_at DESC LIMIT 12",
+    `SELECT * FROM media
+      WHERE status = 'ready' AND (visibility = 'public' OR preview_path IS NOT NULL)
+      ORDER BY (visibility = 'public') DESC, sort DESC, created_at DESC LIMIT 12`,
   );
   res.json({ items: rows.map((row) => mediaCard(row, 'anon')) });
 });
@@ -281,7 +289,8 @@ router.get('/media/:id/poster', async (req, res) => {
   if (!payload || payload.s !== 'poster') return bad(res, 'Link inválido.', 403);
   const media = get('SELECT * FROM media WHERE id = ?', payload.m);
   if (!media || media.id !== req.params.id) return bad(res, 'Conteúdo não encontrado.', 404);
-  if (media.visibility === 'vip') {
+  // Conteúdo com prévia pública pode mostrar a capa (é a vitrine dela).
+  if (media.visibility === 'vip' && !media.preview_path) {
     if (!req.user || payload.u !== req.user.id || !isVip(req.user)) {
       return bad(res, 'Acesso restrito.', 403);
     }
@@ -291,15 +300,18 @@ router.get('/media/:id/poster', async (req, res) => {
 
 router.get('/media/:id/file', async (req, res) => {
   const payload = verify(req.query.t);
-  if (!payload || payload.s !== 'file') return bad(res, 'Link inválido.', 403);
+  const kind = req.query.kind === 'preview' || req.query.kind === 'blur' ? req.query.kind : 'file';
+  if (!payload || payload.s !== kind) return bad(res, 'Link inválido.', 403);
   const media = get('SELECT * FROM media WHERE id = ? AND status = ?', payload.m, 'ready');
   if (!media || media.id !== req.params.id) return bad(res, 'Conteúdo não encontrado.', 404);
 
-  if (media.visibility === 'vip') {
+  if (kind === 'file' && media.visibility === 'vip') {
     if (!req.user || payload.u !== req.user.id || !isVip(req.user)) {
       return bad(res, 'Acesso restrito.', 403);
     }
   }
+  if (kind === 'preview' && !media.preview_path) return bad(res, 'Prévia indisponível.', 404);
+  if (kind === 'blur' && !media.blur_path) return bad(res, 'Prévia indisponível.', 404);
 
   if (req.user && !req.headers.range) {
     run(
@@ -309,7 +321,7 @@ router.get('/media/:id/file', async (req, res) => {
       nowIso(),
     );
   }
-  return sendStoredMedia(req, res, media, 'file');
+  return sendStoredMedia(req, res, media, kind);
 });
 
 // --------------------------------------------------------------- payments
