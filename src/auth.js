@@ -87,6 +87,8 @@ function clearSessionCookie(res) {
 }
 
 async function attachUser(req, res, next) {
+  // Instância fria: puxa planos/mídia do Supabase uma vez (home/feed cheios).
+  try { await sync.ensurePulled(); } catch {}
   req.cookies = parseCookies(req);
   const token = req.cookies[COOKIE];
   req.sessionToken = token || null;

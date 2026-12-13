@@ -228,9 +228,9 @@ router.get('/gallery', (req, res) => {
 router.get('/feed', requireAuth, (req, res) => {
   const vip = isVip(req.user);
   const rows = vip
-    ? all("SELECT * FROM media WHERE status = 'ready' ORDER BY sort DESC, created_at DESC LIMIT 200")
+    ? all("SELECT * FROM media WHERE status = 'ready' ORDER BY sort DESC, created_at DESC LIMIT 500")
     : all(
-        "SELECT * FROM media WHERE visibility = 'public' AND status = 'ready' ORDER BY sort DESC, created_at DESC LIMIT 200",
+        "SELECT * FROM media WHERE visibility = 'public' AND status = 'ready' ORDER BY sort DESC, created_at DESC LIMIT 500",
       );
   const lockedCount = vip
     ? 0

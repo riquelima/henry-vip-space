@@ -339,6 +339,44 @@ async function restoreSession(token) {
   }
 }
 
+// ------------------------------------------------- pull público (instância fria)
+// Sem isso, visitante anônimo numa instância fria da Vercel veria a home e o
+// palco vazios (o SQLite local nasce só com seeds). Puxa planos + mídias do
+// Supabase uma única vez por processo; attachUser aguarda na 1ª requisição.
+let pullPromise = null;
+
+async function pullPublic() {
+  if (!isConfigured()) return false;
+  try {
+    const [plans, media] = await Promise.all([
+      restGet('hv_plans', 'select=*'),
+      restGet('hv_media', 'select=*&order=created_at.desc&limit=500'),
+    ]);
+    for (const p of plans || []) {
+      run(
+        `INSERT OR IGNORE INTO plans (id, name, description, price_cents, days, badge, active, sort)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        p.id, p.name, p.description, p.price_cents, p.days, p.badge, p.active, p.sort,
+      );
+    }
+    for (const m of media || []) {
+      run(
+        `INSERT OR IGNORE INTO media (id, type, title, description, file_path, poster_path, mime, size, duration, visibility, status, sort, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        m.id, m.type, m.title, m.description, m.file_path, m.poster_path, m.mime, m.size, m.duration, m.visibility, m.status, m.sort, m.created_at,
+      );
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function ensurePulled() {
+  if (!pullPromise) pullPromise = pullPublic().catch(() => false);
+  return pullPromise;
+}
+
 module.exports = {
   isConfigured,
   upsert,
@@ -358,5 +396,7 @@ module.exports = {
   syncSetting,
   syncBootstrap,
   restoreSession,
+  pullPublic,
+  ensurePulled,
   mappers: { userRow, sessionRow, planRow, subscriptionRow, paymentRow, mediaRow, messageRow, notificationRow, pushRow },
 };
