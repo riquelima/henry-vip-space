@@ -204,12 +204,13 @@ ul { margin: 0; padding: 0; list-style: none; }
   width: min(100%, 448px); z-index: 80;
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 12px;
-  background: linear-gradient(180deg, rgba(21, 17, 34, 0.95), rgba(21, 17, 34, 0.72) 70%, transparent);
+  background: linear-gradient(180deg, #171125, #0d0a15);
+  border-bottom: 1px solid var(--line);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 .shell:has(> .topbar) { padding-top: calc(66px + env(safe-area-inset-top, 0px)); }
-.topbar.solid { background: rgba(7, 6, 9, 0.9); border-bottom: 1px solid var(--line); }
+.topbar.solid { background: #0d0a15; border-bottom: 1px solid var(--line); }
 .topbar .btn-mini { height: 36px; padding: 0 16px; font-size: 13px; }
 .icon-btn {
   width: 40px; height: 40px; border-radius: 999px;
