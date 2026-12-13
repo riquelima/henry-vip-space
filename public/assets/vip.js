@@ -1,7 +1,7 @@
 /* área VIP */
 (() => {
   'use strict';
-  const { $, $$, icon, api, dateBR, escapeHtml, toast, me, requireUser, initNav, openViewer, protectMedia, enablePush } = HV;
+  const { $, $$, icon, api, money, dateBR, escapeHtml, toast, me, requireUser, initNav, openViewer, protectMedia, enablePush } = HV;
 
   protectMedia();
   initNav('vip');
@@ -12,6 +12,37 @@
   function fmtDuration(seconds) {
     const s = Math.max(0, Math.round(Number(seconds) || 0));
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function fmtRemaining(ms) {
+    const total = Math.max(0, ms);
+    const d = Math.floor(total / 86400_000);
+    const pad = (n) => String(n).padStart(2, '0');
+    const h = Math.floor((total % 86400_000) / 3600_000);
+    const m = Math.floor((total % 3600_000) / 60_000);
+    const s = Math.floor((total % 60_000) / 1000);
+    return d > 0 ? `${d}d ${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(h)}:${pad(m)}:${pad(s)}`;
+  }
+
+  let subTimer = null;
+  function startSubCountdown(expiresAt, planName) {
+    const wrap = $('#subCountdown');
+    const text = $('#subCountdownText');
+    if (!wrap || !text || !expiresAt) return;
+    const end = new Date(expiresAt).getTime();
+    if (!Number.isFinite(end)) return;
+    wrap.classList.remove('hidden');
+    const tick = () => {
+      const left = end - Date.now();
+      if (left <= 0) {
+        location.reload();
+        return;
+      }
+      text.textContent = `Termina em ${fmtRemaining(left)}`;
+    };
+    tick();
+    if (subTimer) clearInterval(subTimer);
+    subTimer = setInterval(tick, 1000);
   }
 
   function applyAccount(data) {
@@ -38,11 +69,145 @@
         ? `${data.subscription.plan?.name || 'VIP'} ativo até ${dateBR(data.subscription.expiresAt)}.`
         : 'Teu acesso VIP está ativo.';
       cta.innerHTML = '<a class="btn sm ghost" href="/conta">Ver minha assinatura</a>';
+      if (data.subscription?.expiresAt) {
+        startSubCountdown(data.subscription.expiresAt, data.subscription.plan?.name);
+      }
+    } else if (data.lastSubscription?.expired) {
+      eyebrow.textContent = 'Acesso expirado';
+      title.textContent = 'Teu acesso venceu.';
+      sub.textContent = 'Renova com o Pix aqui embaixo e volta agora — tua conta continua a mesma.';
+      cta.innerHTML = '<a class="btn sm" href="#lockedSection">Renovar com Pix</a>';
     } else {
       eyebrow.textContent = 'Espaço VIP';
       title.textContent = 'Bem-vindo ao meu espaço.';
       sub.textContent = 'Assine para liberar todos os vídeos, fotos e falar comigo no chat.';
       cta.innerHTML = '<a class="btn sm" href="/assinar">Liberar acesso VIP</a>';
+    }
+  }
+
+  // ---------------------------------------------------------- renovação Pix
+  // Acesso vencido (ou nunca assinado): o novo QR nasce aqui mesmo, na conta
+  // já logada — pagar confirma e estende/libera o período sem sair da tela.
+  let renewPlans = [];
+  let renewSelected = '';
+  let renewPoll = null;
+  let renewTick = null;
+
+  function renewLabel() {
+    const btn = $('#renewBtn');
+    if (!btn) return;
+    const plan = renewPlans.find((p) => p.id === renewSelected);
+    btn.disabled = false;
+    btn.innerHTML = `${icon('pix')} Gerar Pix${plan ? ` · ${money(plan.priceCents)}` : ''}`;
+  }
+
+  function renderRenewPlans() {
+    const wrap = $('#renewPlans');
+    if (!wrap) return;
+    if (!renewPlans.length) {
+      wrap.innerHTML = '<p class="small muted">Nenhum plano ativo no momento.</p>';
+      return;
+    }
+    if (!renewSelected || !renewPlans.some((p) => p.id === renewSelected)) {
+      renewSelected = renewPlans[Math.min(1, renewPlans.length - 1)].id;
+    }
+    wrap.innerHTML = renewPlans
+      .map(
+        (p) => `
+        <div class="plan ${p.id === renewSelected ? 'selected' : ''}" data-rplan="${escapeHtml(p.id)}" role="button" tabindex="0" aria-pressed="${p.id === renewSelected}">
+          <span class="radio"></span>
+          <span class="plan-body">
+            <span class="plan-name">${escapeHtml(p.name)}</span>
+            <span class="plan-desc">${escapeHtml(p.description || `${p.days} dias de acesso`)}</span>
+          </span>
+          <span class="plan-price"><strong>${money(p.priceCents)}</strong><span>${p.days} dias</span></span>
+        </div>`,
+      )
+      .join('');
+    for (const el of $$('#renewPlans .plan')) {
+      const choose = () => {
+        renewSelected = el.dataset.rplan;
+        renderRenewPlans();
+      };
+      el.addEventListener('click', choose);
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); }
+      });
+    }
+    renewLabel();
+  }
+
+  async function initRenewal(preferredPlanId) {
+    try {
+      const data = await api('/api/plans');
+      renewPlans = data.plans || [];
+    } catch {
+      renewPlans = [];
+    }
+    if (preferredPlanId && renewPlans.some((p) => p.id === preferredPlanId)) {
+      renewSelected = preferredPlanId;
+    }
+    renderRenewPlans();
+  }
+
+  function stopRenewTimers() {
+    if (renewPoll) clearInterval(renewPoll);
+    if (renewTick) clearInterval(renewTick);
+    renewPoll = renewTick = null;
+  }
+
+  async function startRenewPix() {
+    const btn = $('#renewBtn');
+    if (!btn || !renewSelected || btn.disabled) return;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span> Gerando Pix...';
+    try {
+      const data = await api('/api/checkout', {
+        method: 'POST',
+        body: { planId: renewSelected, ageConfirmed: true },
+      });
+      const payment = data.payment;
+      $('#renewQrImg').src = data.qr || '';
+      $('#renewPixCode').textContent = payment.pixPayload || '—';
+      $('#renewPix').classList.remove('hidden');
+      $('#renewStatus').textContent = 'Aguardando pagamento…';
+      const expiresAt = new Date(payment.expiresAt).getTime();
+      const countdown = $('#renewCountdown');
+      stopRenewTimers();
+      const revive = (msg) => {
+        stopRenewTimers();
+        $('#renewStatus').textContent = msg;
+        btn.classList.remove('hidden');
+        renewLabel();
+      };
+      const tick = () => {
+        const left = expiresAt - Date.now();
+        if (left <= 0) {
+          revive('Esse Pix venceu. Gera outro pra continuar.');
+          return;
+        }
+        const m = Math.floor(left / 60_000);
+        const s = Math.floor((left % 60_000) / 1000);
+        countdown.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      };
+      tick();
+      renewTick = setInterval(tick, 1000);
+      btn.classList.add('hidden');
+      renewPoll = setInterval(async () => {
+        try {
+          const res = await api(`/api/payments/${encodeURIComponent(payment.txid)}`);
+          if (res.payment?.status === 'paid') {
+            stopRenewTimers();
+            $('#renewStatus').textContent = 'Pagamento confirmado! Liberando teu acesso…';
+            setTimeout(() => location.reload(), 900);
+          } else if (res.payment?.status === 'expired') {
+            revive('Esse Pix venceu. Gera outro pra continuar.');
+          }
+        } catch {}
+      }, 4000);
+    } catch (error) {
+      toast(error.message, 'error');
+      renewLabel();
     }
   }
 
@@ -84,9 +249,16 @@
     if (!feed.vip) {
       const locked = $('#lockedSection');
       locked.hidden = false;
-      $('#lockedText').textContent = feed.lockedCount
-        ? `Tem ${feed.lockedCount} conteúdo${feed.lockedCount > 1 ? 's' : ''} bloqueado${feed.lockedCount > 1 ? 's' : ''} esperando por você.`
-        : 'Assine para liberar todos os vídeos e fotos.';
+      if (account?.lastSubscription?.expired) {
+        $('#lockedBadge').textContent = 'Acesso expirado';
+        $('#lockedTitle').textContent = 'Renova pra voltar.';
+        $('#lockedText').textContent = 'Teu período acabou. Paga no Pix e o acesso volta na hora, na mesma conta.';
+      } else {
+        $('#lockedText').textContent = feed.lockedCount
+          ? `Tem ${feed.lockedCount} conteúdo${feed.lockedCount > 1 ? 's' : ''} bloqueado${feed.lockedCount > 1 ? 's' : ''} esperando por você.`
+          : 'Assine para liberar todos os vídeos e fotos.';
+      }
+      initRenewal(account?.lastSubscription?.plan?.id);
       if (items.length && feed.lockedCount) {
         grid.insertAdjacentHTML(
           'beforeend',
@@ -142,6 +314,18 @@
   }
 
   $('#bellBtn').addEventListener('click', openNotifications);
+
+  $('#renewBtn').addEventListener('click', startRenewPix);
+
+  $('#renewCopyBtn').addEventListener('click', async () => {
+    const code = $('#renewPixCode').textContent || '';
+    try {
+      await navigator.clipboard.writeText(code);
+      toast('Código Pix copiado!', 'ok');
+    } catch {
+      toast('Não consegui copiar automaticamente.', 'error');
+    }
+  });
 
   $('#pushBtn').addEventListener('click', async (e) => {
     const btn = e.currentTarget;

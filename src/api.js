@@ -60,6 +60,23 @@ function subscriptionSummary(userId) {
   };
 }
 
+// Última assinatura quando não há nenhuma ativa (a tela de renovação usa
+// pra dizer "teu acesso venceu" e pré-selecionar o mesmo plano).
+function lastSubscriptionSummary(userId) {
+  if (activeSubscription(userId)) return null;
+  const sub = get('SELECT * FROM subscriptions WHERE user_id = ? ORDER BY expires_at DESC LIMIT 1', userId);
+  if (!sub) return null;
+  const plan = sub.plan_id ? get('SELECT * FROM plans WHERE id = ?', sub.plan_id) : null;
+  return {
+    id: sub.id,
+    status: sub.status,
+    startedAt: sub.started_at,
+    expiresAt: sub.expires_at,
+    plan: plan ? { id: plan.id, name: plan.name, days: plan.days } : null,
+    expired: new Date(sub.expires_at).getTime() <= Date.now(),
+  };
+}
+
 // ------------------------------------------------------------------- site
 router.get('/site', (req, res) => {
   res.json({
@@ -164,6 +181,7 @@ router.get('/me', (req, res) => {
     user: publicUser(req.user),
     isVip: isVip(req.user),
     subscription: subscriptionSummary(req.user.id),
+    lastSubscription: lastSubscriptionSummary(req.user.id),
     unreadMessages: unread,
     hasPush: get('SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id = ?', req.user.id).n > 0,
   });
