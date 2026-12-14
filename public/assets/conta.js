@@ -47,8 +47,7 @@
     $('#emailView').value = user.email || '';
     {
       const banner = $('#pushBanner');
-      const pushOn = data.hasPush || (window.Notification && Notification.permission !== 'default');
-      if (banner) banner.classList.toggle('hidden', pushOn);
+      if (banner) banner.classList.toggle('hidden', Boolean(data.hasPush));
     }
 
     const badge = $('#subBadge');

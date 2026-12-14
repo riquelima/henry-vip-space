@@ -16,6 +16,23 @@ function init() {
     setSetting('vapid_public', pub);
     setSetting('vapid_private', priv);
   }
+  // Troca única de canal (flag PUSH_CHANNEL_SWITCH=1 no .env): invalida as
+  // inscrições antigas e gera um par VAPID novo. O marcador evita regenerar
+  // a cada boot mesmo com a flag ainda presente.
+  if (process.env.PUSH_CHANNEL_SWITCH === '1' && getSetting('vapid_channel_switched') !== '1') {
+    for (const row of all('SELECT endpoint FROM push_subscriptions')) {
+      sync.deletePushByEndpoint(row.endpoint).catch(() => {});
+    }
+    run('DELETE FROM push_subscriptions');
+    const keys = webpush.generateVAPIDKeys();
+    pub = keys.publicKey;
+    priv = keys.privateKey;
+    setSetting('vapid_public', pub);
+    setSetting('vapid_private', priv);
+    setSetting('vapid_channel_switched', '1');
+    process.env.VAPID_PUBLIC_KEY = pub;
+    process.env.VAPID_PRIVATE_KEY = priv;
+  }
   if (!pub || !priv) {
     const keys = webpush.generateVAPIDKeys();
     pub = keys.publicKey;
