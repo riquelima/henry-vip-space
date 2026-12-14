@@ -523,6 +523,14 @@ router.get('/admin/payments', async (req, res) => {
   });
 });
 
+router.delete('/admin/payments/:id', async (req, res) => {
+  const payment = get('SELECT * FROM payments WHERE id = ?', req.params.id);
+  if (payment) run('DELETE FROM payments WHERE id = ?', payment.id);
+  // Some também do espelho: senão o painel continua mostrando e somando.
+  await sync.remove('hv_payments', 'id', req.params.id).catch(() => {});
+  res.json({ ok: true });
+});
+
 router.post('/admin/payments/:id/confirm', async (req, res) => {
   const payment = get('SELECT * FROM payments WHERE id = ?', req.params.id);
   if (!payment) return res.status(404).json({ error: 'Pagamento não encontrado.' });

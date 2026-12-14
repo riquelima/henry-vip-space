@@ -283,6 +283,7 @@
       <div class="actions">
         <span class="chip ${badge}">${label}</span>
         ${withActions && p.status === 'pending' ? `<button class="btn xs" data-confirm="${p.id}">Confirmar</button>` : ''}
+        ${withActions ? `<button class="btn xs danger" data-delpay="${p.id}">Excluir</button>` : ''}
       </div>
     </div>`;
   }
@@ -302,6 +303,21 @@
           loadUsers();
           loadStats();
         } catch (error) { toast(error.message, 'error'); }
+      });
+    }
+    for (const btn of $$('[data-delpay]', target)) {
+      btn.addEventListener('click', async () => {
+        if (!confirm('Excluir este Pix do histórico? Ele sai dos cálculos de receita.')) return;
+        btn.disabled = true;
+        try {
+          await api(`/api/admin/payments/${encodeURIComponent(btn.dataset.delpay)}`, { method: 'DELETE' });
+          toast('Pix excluído.', 'ok');
+          loadPayments();
+          loadStats();
+        } catch (error) {
+          toast(error.message, 'error');
+          btn.disabled = false;
+        }
       });
     }
   }
