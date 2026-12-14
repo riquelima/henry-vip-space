@@ -28,6 +28,7 @@ const {
 const pix = require('./pix');
 const push = require('./push');
 const sync = require('./supabase-sync');
+const config = require('./config');
 
 const router = express.Router();
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
