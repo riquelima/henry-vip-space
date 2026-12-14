@@ -1141,7 +1141,14 @@ body:has(.bottom-nav) .update-banner { bottom: calc(var(--nav-h) + 122px + var(-
 .kv strong { font-weight: 600; text-align: right; }
 
 /* ----------------------------------------------------------------- admin */
-.admin-top { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; }
+.admin-sticky {
+  position: sticky; top: 0; z-index: 70;
+  background: #0d0a15;
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: 1px solid var(--line);
+}
+.admin-top { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px 10px; }
+.admin-sticky .admin-tabs { background: #0d0a15; }
 .admin-tabs {
   display: flex; gap: 6px; overflow-x: auto; padding: 4px 20px 14px;
   scrollbar-width: none; position: sticky; top: 0; z-index: 40;
