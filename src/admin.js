@@ -464,12 +464,26 @@ router.get('/admin/users', async (req, res) => {
 // Exclui o assinante do banco (sessões, assinaturas, mensagens e favoritos
 // caem junto por cascade) e remove o espelho no Supabase.
 router.delete('/admin/users/:id', async (req, res) => {
-  const user = get("SELECT * FROM users WHERE id = ? AND role = 'user'", req.params.id);
-  if (!user) return res.status(404).json({ error: 'Assinante não encontrado.' });
-  run('DELETE FROM users WHERE id = ?', user.id);
+  const id = req.params.id;
+  const local = get('SELECT * FROM users WHERE id = ?', id);
+  let mirror = null;
   try {
-    await sync.remove('hv_sessions', 'user_id', user.id);
-    await sync.remove('hv_users', 'id', user.id);
+    const rows = await sync.fetchMirror('hv_users', `id=eq.${encodeURIComponent(id)}&select=id,role&limit=1`);
+    mirror = Array.isArray(rows) ? rows[0] : null;
+  } catch {}
+  if (!local && !mirror) return res.status(404).json({ error: 'Assinante não encontrado.' });
+  if ((local && local.role !== 'user') || (mirror && mirror.role !== 'user')) {
+    return res.status(403).json({ error: 'Não é possível excluir um administrador.' });
+  }
+  if (local) run('DELETE FROM users WHERE id = ?', local.id);
+  // Em produção (instância fria) o usuário só existe no espelho: apaga lá.
+  try {
+    await sync.remove('hv_sessions', 'user_id', id);
+    await sync.remove('hv_subscriptions', 'user_id', id);
+    await sync.remove('hv_messages', 'user_id', id);
+    await sync.remove('hv_push_subscriptions', 'user_id', id);
+    await sync.remove('hv_favorites', 'user_id', id);
+    await sync.remove('hv_users', 'id', id);
   } catch {}
   res.json({ ok: true });
 });
