@@ -38,8 +38,9 @@
       loading(btn, true, 'Entrando...');
       try {
         const data = await api('/api/auth/login', { method: 'POST', body: { email, password } });
-        // Admin logado pela área do assinante cai direto no painel.
-        location.href = next || (data.user && data.user.role === 'admin' ? '/admin' : '/vip');
+        // Admin cai sempre no painel (a não ser que o destino já seja o painel).
+        const isAdmin = data.user && data.user.role === 'admin';
+        location.href = isAdmin ? (next.startsWith('/admin') ? next : '/admin') : next || '/vip';
       } catch (error) {
         showError(error.message);
         loading(btn, false);

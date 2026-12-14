@@ -158,6 +158,10 @@ app.get(Object.keys(pages), (req, res, next) => {
   if (protectedPage && !req.user) {
     return res.redirect(`/entrar?next=${encodeURIComponent(req.path)}`);
   }
+  // Admin nunca cai na área do assinante (use ?as_user=1 para pré-visualizar).
+  if (protectedPage && req.user && req.user.role === 'admin' && req.query.as_user !== '1') {
+    return res.redirect('/admin');
+  }
   const file = pages[req.path];
   if (!file) return next();
   res.setHeader('Cache-Control', 'no-cache');
