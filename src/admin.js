@@ -187,7 +187,115 @@ router.post('/import/privacy', (req, res) => {
 router.use('/admin', requireAdmin);
 
 // ------------------------------------------------------------------- stats
-router.get('/admin/stats', (req, res) => {
+// Em produção (Vercel) o SQLite é efêmero por instância e nasce vazio — os
+// números reais estão no espelho do Supabase. Com o espelho configurado, o
+// painel lê dele; sem espelho, cai para as consultas locais.
+async function mirrorStats() {
+  const now = nowIso();
+  const in7 = new Date(Date.now() + 7 * 86400_000).toISOString();
+  const since30 = new Date(Date.now() - 30 * 86400_000).toISOString();
+  const [usersRows, subsRows, expiringRows, paidRows, pendingRows, unreadRows, pushRows, msgRows, planRows] =
+    await Promise.all([
+      sync.fetchMirror('hv_users', 'role=eq.user&select=id,created_at&limit=1000'),
+      sync.fetchMirror('hv_subscriptions', `status=eq.active&expires_at=gt.${encodeURIComponent(now)}&select=user_id&limit=1000`),
+      sync.fetchMirror(
+        'hv_subscriptions',
+        `status=eq.active&expires_at=gt.${encodeURIComponent(now)}&expires_at=lt.${encodeURIComponent(in7)}&select=user_id&limit=1000`,
+      ),
+      sync.fetchMirror(
+        'hv_payments',
+        'status=eq.paid&select=amount_cents,paid_at,created_at&order=created_at.desc&limit=2000',
+      ),
+      sync.fetchMirror('hv_payments', `status=eq.pending&expires_at=gt.${encodeURIComponent(now)}&select=id&limit=1000`),
+      sync.fetchMirror('hv_messages', 'sender=eq.user&read_at=is.null&select=id&limit=1000'),
+      sync.fetchMirror('hv_push_subscriptions', 'select=user_id&limit=1000'),
+      sync.fetchMirror('hv_messages', 'select=created_at&limit=2000'),
+      sync.fetchMirror('hv_plans', 'select=id,name&limit=100'),
+    ]);
+  const users = Array.isArray(usersRows) ? usersRows : [];
+  const subs = Array.isArray(subsRows) ? subsRows : [];
+  const expiring = Array.isArray(expiringRows) ? expiringRows : [];
+  const paid = Array.isArray(paidRows) ? paidRows : [];
+  const dayKeys = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - (13 - i) * 86400_000).toISOString().slice(0, 10));
+  const revenueByDay = new Map();
+  const usersByDay = new Map();
+  const messagesByDay = new Map();
+  for (const p of paid) {
+    const d = String(p.paid_at || p.created_at || '').slice(0, 10);
+    revenueByDay.set(d, (revenueByDay.get(d) || 0) + (p.amount_cents || 0));
+  }
+  for (const u of users) {
+    const d = String(u.created_at || '').slice(0, 10);
+    usersByDay.set(d, (usersByDay.get(d) || 0) + 1);
+  }
+  for (const m of Array.isArray(msgRows) ? msgRows : []) {
+    const d = String(m.created_at || '').slice(0, 10);
+    messagesByDay.set(d, (messagesByDay.get(d) || 0) + 1);
+  }
+  return {
+    activeSubs: new Set(subs.map((s) => s.user_id)).size,
+    revenue: paid.reduce((a, p) => a + (p.amount_cents || 0), 0),
+    revenue30: paid.filter((p) => String(p.paid_at || p.created_at || '') > since30).reduce((a, p) => a + (p.amount_cents || 0), 0),
+    users: users.length,
+    mediaCount: get('SELECT COUNT(*) AS n FROM media').n,
+    unread: Array.isArray(unreadRows) ? unreadRows.length : 0,
+    pendingPix: Array.isArray(pendingRows) ? pendingRows.length : 0,
+    series: dayKeys.map((day) => ({
+      day,
+      users: usersByDay.get(day) || 0,
+      revenue: revenueByDay.get(day) || 0,
+      messages: messagesByDay.get(day) || 0,
+    })),
+    online: chat.onlineUserIds().length,
+    expiring: new Set(expiring.map((s) => s.user_id)).size,
+    pushCount: Array.isArray(pushRows) ? pushRows.length : 0,
+    planRows: Array.isArray(planRows) ? planRows : [],
+  };
+}
+
+async function mirrorRecentPayments(limit) {
+  const [payments, users, plans] = await Promise.all([
+    sync.fetchMirror('hv_payments', `select=*&order=created_at.desc&limit=${limit}`),
+    sync.fetchMirror('hv_users', 'select=id,name,email&limit=1000'),
+    sync.fetchMirror('hv_plans', 'select=id,name&limit=100'),
+  ]);
+  const userById = new Map((Array.isArray(users) ? users : []).map((u) => [u.id, u]));
+  const planById = new Map((Array.isArray(plans) ? plans : []).map((p) => [p.id, p]));
+  const list = Array.isArray(payments) ? payments : [];
+  return list.map((p) => ({
+    id: p.id,
+    txid: p.txid,
+    status: p.status,
+    amountCents: p.amount_cents,
+    createdAt: p.created_at,
+    paidAt: p.paid_at,
+    userName: (p.user_id && userById.get(p.user_id)?.name) || p.payer_name || 'Novo assinante',
+    userEmail: (p.user_id && userById.get(p.user_id)?.email) || null,
+    planName: (p.plan_id && planById.get(p.plan_id)?.name) || null,
+  }));
+}
+
+router.get('/admin/stats', async (req, res) => {
+  if (sync.isConfigured()) {
+    try {
+      const m = await mirrorStats();
+      const recentPayments = await mirrorRecentPayments(8);
+      return res.json({
+        activeSubs: m.activeSubs,
+        revenue: m.revenue,
+        revenue30: m.revenue30,
+        users: m.users,
+        mediaCount: m.mediaCount,
+        unread: m.unread,
+        pendingPix: m.pendingPix,
+        series: m.series,
+        online: m.online,
+        expiring: m.expiring,
+        pushCount: m.pushCount,
+        recentPayments,
+      });
+    } catch {}
+  }
   const activeSubs = get(
     "SELECT COUNT(DISTINCT user_id) AS n FROM subscriptions WHERE status = 'active' AND expires_at > ?",
     nowIso(),
@@ -293,8 +401,41 @@ router.patch('/admin/plans/:id', (req, res) => {
 });
 
 // ------------------------------------------------------------------- users
-router.get('/admin/users', (req, res) => {
+router.get('/admin/users', async (req, res) => {
   const q = String(req.query.q || '').trim();
+  if (sync.isConfigured()) {
+    try {
+      const filter = q
+        ? `&or=(email.ilike.*${encodeURIComponent(q)}*,name.ilike.*${encodeURIComponent(q)}*)`
+        : '';
+      const rows = await sync.fetchMirror('hv_users', `role=eq.user&select=*&order=created_at.desc&limit=200${filter}`);
+      const list = Array.isArray(rows) ? rows : [];
+      const ids = list.map((u) => u.id);
+      let subs = [];
+      if (ids.length) {
+        subs = (await sync.fetchMirror('hv_subscriptions', `user_id=in.(${ids.join(',')})&select=*&limit=1000`)) || [];
+      }
+      const plans = (await sync.fetchMirror('hv_plans', 'select=id,name&limit=100')) || [];
+      const planName = new Map(plans.map((p) => [p.id, p.name]));
+      const now = nowIso();
+      const items = list.map((u) => {
+        const active = subs
+          .filter((s) => s.user_id === u.id && s.status === 'active' && s.expires_at > now)
+          .sort((a, b) => String(b.expires_at).localeCompare(String(a.expires_at)))[0];
+        return {
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          phone: u.phone,
+          createdAt: u.created_at,
+          isVip: Boolean(active),
+          expiresAt: active ? active.expires_at : null,
+          planName: active ? planName.get(active.plan_id) || null : null,
+        };
+      });
+      return res.json({ items, online: chat.onlineUserIds() });
+    } catch {}
+  }
   const like = `%${q}%`;
   const rows = q
     ? all(
@@ -334,7 +475,32 @@ router.delete('/admin/users/:id', async (req, res) => {
 });
 
 // ---------------------------------------------------------------- payments
-router.get('/admin/payments', (req, res) => {
+router.get('/admin/payments', async (req, res) => {
+  if (sync.isConfigured()) {
+    try {
+      const [payments, users, plans] = await Promise.all([
+        sync.fetchMirror('hv_payments', 'select=*&order=created_at.desc&limit=200'),
+        sync.fetchMirror('hv_users', 'select=id,name,email&limit=1000'),
+        sync.fetchMirror('hv_plans', 'select=id,name&limit=100'),
+      ]);
+      const userById = new Map((Array.isArray(users) ? users : []).map((u) => [u.id, u]));
+      const planById = new Map((Array.isArray(plans) ? plans : []).map((p) => [p.id, p]));
+      const items = (Array.isArray(payments) ? payments : []).map((p) => ({
+        id: p.id,
+        txid: p.txid,
+        status: p.status,
+        amountCents: p.amount_cents,
+        createdAt: p.created_at,
+        paidAt: p.paid_at,
+        expiresAt: p.expires_at,
+        userName: (p.user_id && userById.get(p.user_id)?.name) || p.payer_name || 'Novo assinante',
+        userEmail: (p.user_id && userById.get(p.user_id)?.email) || null,
+        planName: (p.plan_id && planById.get(p.plan_id)?.name) || null,
+        provider: p.provider || 'static',
+      }));
+      return res.json({ items });
+    } catch {}
+  }
   const rows = all(
     `SELECT p.*, u.name AS user_name, u.email AS user_email, pl.name AS plan_name
        FROM payments p LEFT JOIN users u ON u.id = p.user_id LEFT JOIN plans pl ON pl.id = p.plan_id

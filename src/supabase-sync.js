@@ -524,6 +524,7 @@ module.exports = {
   syncSetting,
   syncBootstrap,
   restoreSession,
+  fetchMirror: restGet,
   pullPublic,
   ensurePulled,
   latestPaidTxid,
