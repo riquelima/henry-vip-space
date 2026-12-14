@@ -116,6 +116,17 @@
   async function requireUser(next) {
     let data = await me(true);
     if (!data.user) {
+      // Rede de segurança pós-Pix: se o cookie da liberação não colou, entra
+      // de novo com o código guardado da última compra (nunca após logout).
+      try {
+        const txid = localStorage.getItem('hv_last_txid');
+        if (txid) {
+          await api('/api/auth/access', { method: 'POST', body: { code: txid } });
+          data = await me(true);
+        }
+      } catch {}
+    }
+    if (!data.user) {
       // Instância fria restaurando a sessão do espelho pode demorar um
       // instante na primeira volta: tenta mais uma vez antes do login.
       await new Promise((r) => setTimeout(r, 900));
@@ -798,15 +809,22 @@
       <button class="update-x" data-update-x type="button" aria-label="Fechar">${icon('close')}</button>`;
     document.body.appendChild(el);
     $('[data-update-go]', el).addEventListener('click', async () => {
+      el.remove();
+      try { sessionStorage.removeItem('hv_update_dismissed'); } catch {}
+      updateReloading = true; // este clique é dono do reload
       try {
         const reg = await navigator.serviceWorker.getRegistration();
         const target = (reg && reg.waiting) || pendingUpdateWorker;
         if (target) target.postMessage({ type: 'SKIP_WAITING' });
       } catch {}
-      // Fallback: se o controllerchange não vier (worker já ativou), recarrega.
+      // Recarrega o app inteiro (topo), mesmo dentro do deck de abas.
       setTimeout(() => {
-        if (!updateReloading) location.reload();
-      }, 3000);
+        try {
+          (window.top || window).location.reload();
+        } catch {
+          location.reload();
+        }
+      }, 1200);
     });
     $('[data-update-x]', el).addEventListener('click', () => {
       try { sessionStorage.setItem('hv_update_dismissed', '1'); } catch {}
@@ -935,6 +953,10 @@
   // pré-carregadas do deck e navega no topo para a homepage. Sem isso, a
   // camada VIP já renderizada continuava visível depois do logout.
   function goHomeAfterLogout() {
+    try {
+      // Saída intencional: não deixa a rede de segurança pós-Pix relogar.
+      localStorage.removeItem('hv_last_txid');
+    } catch {}
     try {
       for (const video of document.querySelectorAll('video')) {
         try { video.pause(); video.removeAttribute('src'); video.load(); } catch {}
