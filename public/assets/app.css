@@ -1176,6 +1176,10 @@ body:has(.bottom-nav) .update-banner { bottom: calc(var(--nav-h) + 122px + var(-
 .admin-item .ai-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .admin-item .ai-media { width: 42px; height: 54px; border-radius: 9px; object-fit: cover; background: var(--surface-3); flex: none; }
 .admin-item .actions { display: flex; gap: 5px; flex: none; }
+/* Assinantes: dois botões (Chat/Excluir) não cabem lado a lado na coluna
+   mobile — empilha para nunca vazar do card. */
+#usersList .admin-item .actions { flex-direction: column; align-items: stretch; }
+#usersList .admin-item .actions .btn { width: 86px; justify-content: center; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 10px; font-weight: 600; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); color: var(--muted); }
 .chip.gold { color: var(--gold); border-color: var(--line-gold); background: rgba(221, 184, 255, 0.08); }
