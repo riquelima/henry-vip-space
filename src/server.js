@@ -7,12 +7,13 @@ const http = require('node:http');
 const express = require('express');
 const config = require('./config');
 require('./db');
-const { attachUser } = require('./auth');
+const { attachUser, createSession, setSessionCookie } = require('./auth');
 const apiRouter = require('./api');
 const { router: adminRouter } = require('./admin');
 const { setupChat } = require('./chat');
 const push = require('./push');
 const sync = require('./supabase-sync');
+const pix = require('./pix');
 
 push.init();
 // Espelha o estado atual no Supabase (tabelas hv_*) sem bloquear o boot.
@@ -153,7 +154,20 @@ const pages = {
   '/admin': 'admin.html',
 };
 
-app.get(Object.keys(pages), (req, res, next) => {
+app.get(Object.keys(pages), async (req, res, next) => {
+  // Pós-Pix: /vip?txid=... cria a sessão no servidor (não depende de cookie
+  // prévio nem de localStorage), em qualquer instância ou domínio.
+  if (!req.user && req.path === '/vip' && req.query.txid) {
+    try {
+      const payment = await pix.getPaymentByTxidAsync(String(req.query.txid));
+      if (payment && payment.status === 'paid' && payment.user_id) {
+        const token = createSession(payment.user_id);
+        await sync.syncSession(token).catch(() => {});
+        setSessionCookie(res, token);
+        return res.redirect('/vip');
+      }
+    } catch {}
+  }
   const protectedPage = ['/vip', '/chat', '/conta'].includes(req.path);
   if (protectedPage && !req.user) {
     return res.redirect(`/entrar?next=${encodeURIComponent(req.path)}`);

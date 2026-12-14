@@ -95,7 +95,7 @@
               await api('/api/auth/access', { method: 'POST', body: { txid: payment.txid } });
             }
           } catch {}
-          location.href = '/vip';
+          location.href = '/vip?txid=' + encodeURIComponent(payment.txid);
         }, reduced ? 900 : 3000);
       }
     } else if (payment.status === 'expired') {
@@ -158,7 +158,7 @@
       clearTimeout(redirectTimer);
       redirectTimer = null;
     }
-    location.href = '/vip';
+    location.href = '/vip' + (txid ? '?txid=' + encodeURIComponent(txid) : '');
   });
   start();
 })();
