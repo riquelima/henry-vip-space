@@ -194,28 +194,29 @@ async function mirrorStats() {
   const now = nowIso();
   const in7 = new Date(Date.now() + 7 * 86400_000).toISOString();
   const since30 = new Date(Date.now() - 30 * 86400_000).toISOString();
+  const pull = (table, query) => sync.fetchMirror(table, query).catch(() => []);
   const [usersRows, subsRows, expiringRows, paidRows, pendingRows, unreadRows, pushRows, msgRows, planRows] =
     await Promise.all([
-      sync.fetchMirror('hv_users', 'role=eq.user&select=id,created_at&limit=1000'),
-      sync.fetchMirror('hv_subscriptions', `status=eq.active&expires_at=gt.${encodeURIComponent(now)}&select=user_id&limit=1000`),
-      sync.fetchMirror(
+      pull('hv_users', 'role=eq.user&select=id,created_at&limit=1000'),
+      pull('hv_subscriptions', `status=eq.active&expires_at=gt.${encodeURIComponent(now)}&select=user_id&limit=1000`),
+      pull(
         'hv_subscriptions',
         `status=eq.active&expires_at=gt.${encodeURIComponent(now)}&expires_at=lt.${encodeURIComponent(in7)}&select=user_id&limit=1000`,
       ),
-      sync.fetchMirror(
-        'hv_payments',
-        'status=eq.paid&select=amount_cents,paid_at,created_at&order=created_at.desc&limit=2000',
-      ),
-      sync.fetchMirror('hv_payments', `status=eq.pending&expires_at=gt.${encodeURIComponent(now)}&select=id&limit=1000`),
-      sync.fetchMirror('hv_messages', 'sender=eq.user&read_at=is.null&select=id&limit=1000'),
-      sync.fetchMirror('hv_push_subscriptions', 'select=user_id&limit=1000'),
-      sync.fetchMirror('hv_messages', 'select=created_at&limit=2000'),
-      sync.fetchMirror('hv_plans', 'select=id,name&limit=100'),
+      pull('hv_payments', 'status=eq.paid&select=user_id,amount_cents,paid_at,created_at&order=created_at.desc&limit=2000'),
+      pull('hv_payments', `status=eq.pending&expires_at=gt.${encodeURIComponent(now)}&select=id&limit=1000`),
+      pull('hv_messages', 'sender=eq.user&read_at=is.null&select=id&limit=1000'),
+      pull('hv_push_subscriptions', 'select=user_id&limit=1000'),
+      pull('hv_messages', 'select=created_at&limit=2000'),
+      pull('hv_plans', 'select=id,name&limit=100'),
     ]);
   const users = Array.isArray(usersRows) ? usersRows : [];
-  const subs = Array.isArray(subsRows) ? subsRows : [];
-  const expiring = Array.isArray(expiringRows) ? expiringRows : [];
-  const paid = Array.isArray(paidRows) ? paidRows : [];
+  // Só contam assinaturas/pagamentos de contas que ainda existem: linhas
+  // órfãs (usuário excluído ou resíduo de teste) não inflam os números.
+  const userIds = new Set(users.map((u) => u.id));
+  const subs = (Array.isArray(subsRows) ? subsRows : []).filter((s) => userIds.has(s.user_id));
+  const expiring = (Array.isArray(expiringRows) ? expiringRows : []).filter((s) => userIds.has(s.user_id));
+  const paid = (Array.isArray(paidRows) ? paidRows : []).filter((p) => p.user_id && userIds.has(p.user_id));
   const dayKeys = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - (13 - i) * 86400_000).toISOString().slice(0, 10));
   const revenueByDay = new Map();
   const usersByDay = new Map();

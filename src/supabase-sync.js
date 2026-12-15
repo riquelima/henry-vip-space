@@ -280,12 +280,12 @@ async function syncBootstrap() {
 // não é encontrada localmente. Aqui buscamos a sessão espelhada no Supabase
 // e restauramos usuário + planos + assinaturas + mídia (arquivos no R2),
 // pra o usuário continuar logado como se nada tivesse acontecido.
-async function restGet(table, query) {
+async function restGet(table, query, timeoutMs = 4000) {
   const { url, key } = supabaseConfig();
   if (!url || !key) return null;
   const res = await fetch(`${url}/rest/v1/${table}${query ? `?${query}` : ''}`, {
     headers: { apikey: key, Authorization: `Bearer ${key}` },
-    signal: AbortSignal.timeout(4000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) return null;
   return res.json();
@@ -524,7 +524,8 @@ module.exports = {
   syncSetting,
   syncBootstrap,
   restoreSession,
-  fetchMirror: restGet,
+  // Painel admin: consultas com folga maior de tempo.
+  fetchMirror: (table, query) => restGet(table, query, 8000),
   pullPublic,
   ensurePulled,
   latestPaidTxid,
