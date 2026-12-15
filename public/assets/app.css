@@ -527,15 +527,24 @@ ul { margin: 0; padding: 0; list-style: none; }
   text-align: center;
   margin-top: 16px;
   min-height: 1.25em;
+  padding: 0 20px;
+  max-width: 560px;
+  margin-left: auto; margin-right: auto;
   font-family: var(--serif);
   font-style: italic;
   font-weight: 600;
-  font-size: clamp(25px, 7.2vw, 40px);
-  line-height: 1.1;
+  font-size: clamp(16px, 4.8vw, 24px);
+  line-height: 1.2;
   letter-spacing: -0.01em;
   background: linear-gradient(110deg, var(--cyan), var(--gold) 48%, var(--rose));
   -webkit-background-clip: text; background-clip: text; color: transparent;
   pointer-events: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  text-wrap: balance;
 }
 
 .marquee {
