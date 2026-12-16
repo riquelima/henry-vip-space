@@ -242,7 +242,6 @@
 
   async function openViewer(item) {
     ensureViewer();
-    initCaptureShield();
     const stage = $('.viewer-stage', viewerEl);
     const title = $('.viewer-title', viewerEl);
     const wm = $('.watermark', viewerEl);
@@ -768,7 +767,6 @@
 
   // ------------------------------------------------------------ anti-copy
   function protectMedia() {
-    initCaptureShield();
     document.addEventListener('contextmenu', (e) => {
       if (e.target.closest('video, img, .media-card, .viewer')) e.preventDefault();
     });
