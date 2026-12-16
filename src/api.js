@@ -46,11 +46,21 @@ function mediaCard(row, userId) {
     duration: row.duration,
     visibility: row.visibility,
     createdAt: row.created_at,
+    // Selo "novo" por 7 dias: depois some sozinho (calculado na hora, sem job).
+    isNew: isNewMedia(row.created_at),
     posterUrl: row.poster_path ? posterUrl(row, userId) : '/icons/icon-192.png',
     locked: row.visibility === 'vip',
     previewUrl: row.preview_path ? previewUrl(row, userId) : null,
     blurUrl: row.blur_path ? blurUrl(row, userId) : null,
   };
+}
+
+const NEW_MS = 7 * 86400_000;
+function isNewMedia(createdAt) {
+  const t = new Date(createdAt || 0).getTime();
+  if (!Number.isFinite(t) || !t) return false;
+  const age = Date.now() - t;
+  return age >= 0 && age < NEW_MS;
 }
 
 function subscriptionSummary(userId) {
@@ -147,6 +157,7 @@ router.post('/auth/register', async (req, res) => {
   sync.syncUser(id).catch(() => {});
   const token = createSession(id);
   await sync.syncSession(token).catch(() => {});
+  await sync.restoreSession(token).catch(() => {});
   setSessionCookie(res, token);
   const user = get('SELECT * FROM users WHERE id = ?', id);
   res.status(201).json({ user: publicUser(user), isVip: false, subscription: null });
@@ -166,6 +177,7 @@ router.post('/auth/login', async (req, res) => {
   }
   const token = createSession(user.id);
   await sync.syncSession(token).catch(() => {});
+  await sync.restoreSession(token).catch(() => {});
   setSessionCookie(res, token);
   res.json({
     user: publicUser(user),
@@ -268,11 +280,20 @@ router.post('/auth/access', async (req, res) => {
   const payment = await pix.getPaymentByTxidAsync(code);
   if (!payment) return bad(res, 'Código não encontrado.', 404);
   if (payment.status === 'pending') return bad(res, 'Esse Pix ainda não foi pago.', 400);
-  if (payment.status !== 'paid' || !payment.user_id) return bad(res, 'Esse código não libera acesso.', 403);
-  const token = createSession(payment.user_id);
+  if (payment.status !== 'paid') return bad(res, 'Esse código não libera acesso.', 403);
+  // Pix pago antigo sem conta espelhada: recria conta + assinatura na hora,
+  // a partir do próprio pagamento, para quem pagou não ficar sem acesso.
+  let userId = payment.user_id;
+  if (!userId) {
+    const repaired = await pix.repairPaidPayment(payment).catch(() => null);
+    userId = repaired && repaired.userId;
+  }
+  if (!userId) return bad(res, 'Esse código não libera acesso.', 403);
+  const token = createSession(userId);
   await sync.syncSession(token).catch(() => {});
+  await sync.restoreSession(token).catch(() => {});
   setSessionCookie(res, token);
-  const user = get('SELECT * FROM users WHERE id = ?', payment.user_id);
+  const user = get('SELECT * FROM users WHERE id = ?', userId);
   if (!user) return bad(res, 'Conta ainda sincronizando. Tenta de novo em instantes.', 503);
   res.json({
     user: publicUser(user),
@@ -428,6 +449,7 @@ router.get('/payments/:txid', async (req, res) => {
   if (payment.status === 'paid' && payment.user_id) {
     const token = createSession(payment.user_id);
     await sync.syncSession(token).catch(() => {});
+  await sync.restoreSession(token).catch(() => {});
     setSessionCookie(res, token);
     claimed = true;
   }
