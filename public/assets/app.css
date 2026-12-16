@@ -477,11 +477,17 @@ ul { margin: 0; padding: 0; list-style: none; }
   border: 1px solid var(--line-gold);
   background: var(--surface-2);
   box-shadow: 0 34px 72px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
 .viral-side-prev { transform: translateX(-60%) rotateY(27deg) scale(0.86); opacity: 0.42; filter: blur(2px); }
 .viral-side-next { transform: translateX(60%) rotateY(-27deg) scale(0.86); opacity: 0.42; filter: blur(2px); }
 .viral-main { z-index: 2; }
-.viral-media { width: 100%; height: 100%; object-fit: cover; display: block; }
+.viral-media {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  pointer-events: none;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  -webkit-user-drag: none;
+}
 .viral-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 3, 10, 0.25), transparent 34%, transparent 52%, rgba(5, 3, 10, 0.88)); pointer-events: none; }
 .viral-caption {
   position: absolute; left: 14px; right: 14px; bottom: 13px; z-index: 2;
@@ -563,6 +569,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .teaser {
   position: relative; aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden;
   border: 1px solid var(--line); background: var(--surface-2);
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
 }
 .teaser img { width: 100%; height: 100%; object-fit: cover; filter: blur(10px) brightness(0.55); transform: scale(1.08); }
 .teaser .lock {
@@ -696,6 +703,16 @@ ul { margin: 0; padding: 0; list-style: none; }
 .mini-bar em { font-style: normal; font-size: 8px; color: var(--muted-2); }
 .presence-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted-2); vertical-align: 1px; margin-left: 2px; }
 .presence-dot.on { background: var(--green); box-shadow: 0 0 8px rgba(111, 214, 160, 0.6); }
+
+/* selo NOVO (7 dias) */
+.mc-new {
+  position: absolute; top: 9px; left: 9px; z-index: 3;
+  padding: 3px 9px; border-radius: 999px;
+  background: linear-gradient(100deg, var(--gold), var(--rose));
+  color: #1a0f14; font-size: 9px; font-weight: 800; letter-spacing: 0.1em;
+  box-shadow: 0 4px 14px rgba(170, 2, 102, 0.35);
+}
+.media-card .mc-badge.below { top: 34px; }
 
 /* favoritar mídia */
 .media-card { position: relative; }
@@ -1012,6 +1029,15 @@ body:has(.bottom-nav) .update-banner { bottom: calc(var(--nav-h) + 122px + var(-
 .mc-badge.mc-photo { background: rgba(16, 11, 29, 0.75); color: var(--text); border-color: rgba(77, 67, 84, 0.6); backdrop-filter: blur(6px); font-variant-numeric: tabular-nums; }
 .mc-badge.mc-video { background: rgba(170, 2, 102, 0.85); color: #ffbad3; border-color: transparent; backdrop-filter: blur(6px); font-variant-numeric: tabular-nums; }
 .media-card .mc-badge { position: absolute; top: 9px; left: 9px; }
+.media-card .mc-new {
+  position: absolute; top: 52px; right: 10px; z-index: 3;
+  padding: 3px 8px; border-radius: 999px;
+  font-size: 9.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+  color: #1a1206;
+  background: linear-gradient(120deg, var(--gold), #ffe088);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
 .media-card .mc-play {
   position: absolute; inset: 0; margin: auto; width: 44px; height: 44px; border-radius: 50%;
   display: grid; place-items: center; color: #fff;

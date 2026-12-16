@@ -32,6 +32,8 @@ const config = require('./config');
 
 const router = express.Router();
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Selo NOVO: vale 7 dias para mídia postada a partir daqui (some sozinho).
+const NEW_LABEL_FROM = Date.parse('2026-12-15T00:00:00.000Z');
 
 function bad(res, message, status = 400) {
   return res.status(status).json({ error: message });
@@ -59,6 +61,9 @@ const NEW_MS = 7 * 86400_000;
 function isNewMedia(createdAt) {
   const t = new Date(createdAt || 0).getTime();
   if (!Number.isFinite(t) || !t) return false;
+  // Só o que foi postado a partir de NEW_LABEL_FROM (as importações antigas
+  // do Privacy não ganham o selo) e por 7 dias.
+  if (t < NEW_LABEL_FROM) return false;
   const age = Date.now() - t;
   return age >= 0 && age < NEW_MS;
 }
