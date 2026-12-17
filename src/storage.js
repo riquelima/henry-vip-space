@@ -131,6 +131,21 @@ async function deleteForMedia(media) {
   if (pk) await deleteFile(pk);
 }
 
+// URL assinada (S3 presign) para o navegador buscar direto do R2: a saída do
+// vídeo deixa de passar pela function da Vercel (egresso do R2 é grátis).
+// O portão VIP continua aqui: só gera a URL depois da checagem de acesso.
+async function presignGet(key, expiresIn = 3600) {
+  if (!isR2Configured() || !key) return null;
+  const { GetObjectCommand } = require('@aws-sdk/client-s3');
+  const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
+  const cfg = r2Config();
+  return getSignedUrl(
+    getClient(),
+    new GetObjectCommand({ Bucket: cfg.bucket, Key: key }),
+    { expiresIn },
+  );
+}
+
 // Abre o objeto no R2 com Range (se houver). Retorna {stream, contentType,
 // contentLength, contentRange, statusCode} ou null se não for R2.
 async function openObject(key, rangeHeader) {
@@ -169,4 +184,5 @@ module.exports = {
   deleteFile,
   deleteForMedia,
   openObject,
+  presignGet,
 };

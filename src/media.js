@@ -161,6 +161,18 @@ async function sendStoredMedia(req, res, media, kind) {
   const mimeType =
     kind === 'preview' || kind === 'blur' ? 'video/mp4' : usePoster ? 'image/jpeg' : media.mime;
 
+  if (storage.isR2Configured() && kind !== 'poster') {
+    // Vídeo/prévia vai direto pro navegador por URL assinada: a Vercel deixa
+    // de pagar Fast Origin Transfer por cada byte. A capa segue no servidor.
+    const signed = await storage
+      .presignGet(key, kind === 'file' ? 6 * 3600 : 24 * 3600)
+      .catch(() => null);
+    if (signed) {
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      return res.redirect(302, signed);
+    }
+  }
+
   if (storage.isR2Configured()) {
     let opened;
     try {

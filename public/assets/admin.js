@@ -30,6 +30,9 @@
     connectWs();
     const tab = (location.hash || '#home').slice(1);
     go(['home', 'media', 'subs', 'chat', 'notify', 'settings'].includes(tab) ? tab : 'home');
+    // Carrega as conversas já no início: o contador de não lidas aparece no
+    // menu Chat sem precisar abrir a aba.
+    loadChats();
   }
 
   $('#adminLoginForm').addEventListener('submit', async (e) => {
@@ -91,9 +94,16 @@
   async function loadStats() {
     try {
       const s = await api('/api/admin/stats');
-      $('#statSubs').textContent = s.activeSubs;
-      $('#statRevenue').textContent = money(s.revenue);
-      $('#statRevenue30').textContent = `${money(s.revenue30)} nos últimos 30 dias`;
+      $('#statSubs').textContent = s.paidSubs != null ? s.paidSubs : s.activeSubs;
+      if ($('#statSubsSub')) {
+        const ativos = Number(s.activeSubs) || 0;
+        const efiSubs = s.efiSubs != null ? Number(s.efiSubs) || 0 : null;
+        $('#statSubsSub').textContent = `${ativos} ativo${ativos === 1 ? '' : 's'} agora${efiSubs != null ? ` · ${efiSubs} na Efí` : ''}`;
+      }
+      $('#statRevenue').textContent = money(s.efiRevenue != null ? s.efiRevenue : s.revenue);
+      $('#statRevenue30').textContent = s.efiRevenue != null
+        ? `confirmado na Efí · ${money(s.revenue)} no total`
+        : `${money(s.revenue30)} nos últimos 30 dias`;
       $('#statUsers').textContent = s.users;
       $('#statMedia').textContent = s.mediaCount;
       $('#statPending').textContent = s.pendingPix;
@@ -230,18 +240,33 @@
       const data = await api(`/api/admin/users?q=${encodeURIComponent(q)}`);
       state.users = data.items;
       state.online = new Set(data.online || []);
+      const ativos = data.items.filter((u) => u.isVip).length;
+      if ($('#userStatActive')) $('#userStatActive').textContent = ativos;
+      if ($('#userStatExpired')) $('#userStatExpired').textContent = data.items.length - ativos;
+      if ($('#userStatOnline')) $('#userStatOnline').textContent = state.online.size;
       const list = $('#usersList');
       list.innerHTML = data.items.length
         ? data.items
             .map(
               (u) => `<div class="admin-item">
+                <button class="delete-user" data-del-user="${u.id}" data-user-name="${escapeHtml(u.name)}" title="Excluir" aria-label="Excluir"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                 <span class="avatar dark">${escapeHtml(initial(u.name))}</span>
                 <div class="ai-body">
-                  <div class="ai-title">${escapeHtml(u.name)} <span class="presence-dot${state.online.has(u.id) ? ' on' : ''}"></span> ${u.isVip ? '<span class="chip gold" style="height:18px;font-size:8px">VIP</span>' : ''}</div>
-                  <div class="ai-sub">${escapeHtml(u.email)}</div>
-                  <div class="ai-sub">${u.isVip ? `até ${dateBR(u.expiresAt)} · ${escapeHtml(u.planName || 'VIP')}` : 'sem assinatura'}</div>
+                  <div class="ai-title">${escapeHtml(u.name)} <span class="presence-dot${state.online.has(u.id) ? ' on' : ''}"></span> <span class="chip ${u.isVip ? 'green' : 'muted'}" style="height:18px;font-size:8px">${u.isVip ? 'Ativo' : 'Expirado'}</span></div>
+                  ${u.payerName && u.payerName !== u.name ? `<div class="ai-sub">Pix: ${escapeHtml(u.payerName)}</div>` : ''}
+                  <div class="sub-grid">
+                    <span class="sub-cell"><em>Plano</em><b>${escapeHtml(u.planName || 'VIP')}</b></span>
+                    <span class="sub-cell"><em>Válido até</em><b>${u.expiresAt ? dateBR(u.expiresAt) : '—'}</b></span>
+                    <span class="sub-cell"><em>Pago</em><b>${money(u.paidCents || 0)}</b></span>
+                  </div>
                 </div>
-                <div class="actions"><button class="btn xs ghost" data-chat-user="${u.id}">Chat</button><button class="btn xs danger" data-del-user="${u.id}" data-user-name="${escapeHtml(u.name)}">Excluir</button></div>
+                <div class="actions">
+                  <button class="icon-btn" data-chat-user="${u.id}" title="Abrir chat" aria-label="Abrir chat"><i class="fa-regular fa-message" aria-hidden="true"></i></button>
+                </div>
+                <div class="ai-sub sub-email" title="${escapeHtml(u.email)}">
+                  <span class="access-code">${u.accessCode ? escapeHtml(u.accessCode) : 'sem código de acesso'}</span>
+                  ${u.accessCode ? `<button class="copy-code" data-copy="${escapeHtml(u.accessCode)}" aria-label="Copiar código de acesso" title="Copiar"><i class="fa-regular fa-copy" aria-hidden="true"></i></button>` : ''}
+                </div>
               </div>`,
             )
             .join('')
@@ -249,8 +274,17 @@
       for (const btn of $$('[data-chat-user]', list)) {
         btn.addEventListener('click', () => { go('chat'); setTimeout(() => openChat(btn.dataset.chatUser), 60); });
       }
-      for (const btn of $$('[data-del-user]', list)) {
+      for (const btn of $$('[data-copy]', list)) {
         btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(btn.dataset.copy);
+            toast('Código copiado.', 'ok');
+          } catch {
+            toast('Não foi possível copiar.', 'error');
+          }
+        });
+      }
+      for (const btn of $$('[data-del-user]', list)) {        btn.addEventListener('click', async () => {
           if (!confirm(`Excluir o assinante ${btn.dataset.userName}? Isso remove a conta e a assinatura do banco.`)) return;
           btn.disabled = true;
           try {
@@ -271,6 +305,26 @@
   $('#userSearchBtn').addEventListener('click', () => loadUsers($('#userSearch').value.trim()));
   $('#userSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadUsers($('#userSearch').value.trim()); });
 
+  // Cards horizontais (stats e planos): arrastar com o mouse rola pro lado
+  // (no toque é nativo).
+  for (const track of $$('.stat-scroll, #plansEditor')) {
+    let downX = null;
+    let startScroll = 0;
+    track.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') return;
+      downX = e.clientX;
+      startScroll = track.scrollLeft;
+    });
+    track.addEventListener('pointermove', (e) => {
+      if (downX === null) return;
+      track.scrollLeft = startScroll - (e.clientX - downX);
+    });
+    const endDrag = () => { downX = null; };
+    track.addEventListener('pointerup', endDrag);
+    track.addEventListener('pointercancel', endDrag);
+    track.addEventListener('pointerleave', endDrag);
+  }
+
   function paymentItem(p, withActions = true) {
     const badge = p.status === 'paid' ? 'green' : p.status === 'pending' ? 'gold' : 'muted';
     const label = p.status === 'paid' ? 'Pago' : p.status === 'pending' ? 'Pendente' : 'Expirado';
@@ -278,6 +332,7 @@
       <div class="ai-body">
         <div class="ai-title">${escapeHtml(p.userName || '')} · ${money(p.amountCents)}</div>
         <div class="ai-sub">${escapeHtml(p.planName || 'VIP')} · ${dateBR(p.createdAt, true)}</div>
+        ${p.payerName && p.payerName !== p.userName ? `<div class="ai-sub">Pix: ${escapeHtml(p.payerName)}</div>` : ''}
         <div class="ai-sub">txid ${escapeHtml(p.txid)}</div>
       </div>
       <div class="actions">
@@ -327,6 +382,19 @@
       const data = await api('/api/admin/payments');
       renderPayments(data.items, $('#paymentsList'));
     } catch (error) { toast(error.message, 'error'); }
+  }
+
+  // Abas internas: Assinantes <-> Pagamentos Pix
+  for (const btn of $$('.seg-tab')) {
+    btn.addEventListener('click', () => {
+      $$('.seg-tab').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-selected', String(b === btn));
+      });
+      $('#subsUsersView').classList.toggle('hidden', btn.dataset.subtab !== 'users');
+      $('#subsPaymentsView').classList.toggle('hidden', btn.dataset.subtab !== 'payments');
+      if (btn.dataset.subtab === 'payments') loadPayments();
+    });
   }
 
   // ================================================================== chat
@@ -571,8 +639,6 @@
       $('#pixName').value = s.pixName || '';
       $('#pixCity').value = s.pixCity || '';
       $('#pixBank').value = s.pixBank || '';
-      $('#webhookUrl').textContent = s.webhookUrl;
-      $('#webhookSecret').textContent = s.webhookSecret;
       const efiEl = $('#efiStatusText');
       if (efiEl && s.efi) {
         efiEl.textContent = s.efi.configured
@@ -618,12 +684,6 @@
       });
       toast('Textos salvos.', 'ok');
     } catch (error) { toast(error.message, 'error'); }
-  });
-
-  $('#copyWebhook').addEventListener('click', async () => {
-    const text = `URL: ${$('#webhookUrl').textContent}\nSegredo: ${$('#webhookSecret').textContent}`;
-    try { await navigator.clipboard.writeText(text); toast('Webhook copiado.', 'ok'); }
-    catch { toast('Não foi possível copiar.', 'error'); }
   });
 
   $('#adminPasswordForm').addEventListener('submit', async (e) => {

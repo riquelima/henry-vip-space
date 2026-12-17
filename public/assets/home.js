@@ -60,6 +60,29 @@
     return '';
   }
 
+  // Prévia é só animação: sem controles, sem menu nativo, sem download,
+  // sem copiar e sem tela cheia (iOS/Android inclusive no toque longo).
+  function hardenVideo(video) {
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.disablePictureInPicture = true;
+    video.disableRemotePlayback = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('preload', 'metadata');
+    video.setAttribute('controlsList', 'nodownload nofullscreen noremoteplayback');
+    video.setAttribute('disablePictureInPicture', '');
+    video.setAttribute('disableRemotePlayback', '');
+    video.setAttribute('tabindex', '-1');
+    video.setAttribute('aria-hidden', 'true');
+    video.addEventListener('contextmenu', (e) => e.preventDefault());
+    video.addEventListener('dragstart', (e) => e.preventDefault());
+    video.addEventListener('webkitbeginfullscreen', () => {
+      if (typeof video.webkitExitFullscreen === 'function') video.webkitExitFullscreen();
+    });
+  }
+
   function fillSlot(slot, item, asVideo) {
     if (!slot) return;
     slot.innerHTML = '';
@@ -70,12 +93,7 @@
     }
     if (asVideo && item.type === 'video') {
       const video = document.createElement('video');
-      video.muted = true;
-      video.loop = true;
-      video.playsInline = true;
-      video.setAttribute('playsinline', '');
-      video.setAttribute('preload', 'metadata');
-      video.setAttribute('disablePictureInPicture', '');
+      hardenVideo(video);
       video.className = 'viral-media';
       slot.appendChild(video);
       slot.insertAdjacentHTML('beforeend', captionFor(item));
@@ -328,6 +346,7 @@
         )
         .join('');
       for (const v of grid.querySelectorAll('video')) {
+        hardenVideo(v);
         v.play().catch(() => {});
       }
       offset = (offset + picks.length) % pool.length;
@@ -348,27 +367,8 @@
   }
 
   // ------------------------------------------------------------------- auth
-  async function loadMe() {
-    try {
-      const data = await me();
-      if (!data.user) return;
-      // Logado, a home ganha a mesma barra das outras telas (com o botão
-      // Início): quem já pagou nunca fica sem navegação ao voltar pro início.
-      if (!document.querySelector('.bottom-nav')) {
-        document.body.insertAdjacentHTML(
-          'beforeend',
-          `<nav class="bottom-nav" aria-label="Navegação">
-            <a class="nav-item" data-nav="vip" href="/vip"><i class="fa-solid fa-crown" aria-hidden="true"></i>VIP</a>
-            <a class="nav-item" data-nav="chat" href="/chat"><i class="fa-regular fa-message" aria-hidden="true"></i>Chat<span class="dot hidden" data-chat-dot></span></a>
-            <a class="nav-item" data-nav="conta" href="/conta"><i class="fa-regular fa-user" aria-hidden="true"></i>Conta</a>
-          </nav>`,
-        );
-        initNav('');
-        const main = document.querySelector('main.page');
-        if (main) main.classList.add('with-nav');
-      }
-    } catch {}
-  }
+  // A home é pública e fica sem navbar: a navegação do app só aparece depois
+  // de assinar, dentro da área logada (/vip, /chat, /conta).
 
   // ------------------------------------------ duo horizontal (arrastar pro lado)
   const duo = $('#duoTrack');
@@ -484,7 +484,6 @@
     }
   }
 
-  loadMe();
   loadPlans();
   loadGallery();
 })();

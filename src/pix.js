@@ -203,6 +203,41 @@ function createUserFromPayment(payment, payerName) {
   return userId;
 }
 
+// Pix pago que ficou sem conta/assinatura (instâncias antigas e efêmeras não
+// espelhavam a tempo): recria conta e assinatura a partir do próprio pagamento.
+// Idempotente: se o pagamento já tem dono, devolve o que existe.
+async function repairPaidPayment(payment) {
+  if (!payment || payment.status !== 'paid') return null;
+  const fresh = get('SELECT * FROM payments WHERE id = ?', payment.id);
+  if (!fresh) return null;
+  if (fresh.user_id) return { userId: fresh.user_id, subscriptionId: fresh.subscription_id || null };
+
+  const plan = get('SELECT * FROM plans WHERE id = ?', fresh.plan_id);
+  const days = plan ? plan.days : 30;
+  const hours = plan ? Number(plan.hours || 0) : 0;
+  const start = new Date(fresh.paid_at || fresh.created_at || nowIso());
+  const expires = new Date(start.getTime() + days * 86400_000 + hours * 3600_000);
+  const userId = createUserFromPayment(fresh, fresh.payer_name || '');
+  const subId = uid('sub_');
+  run(
+    `INSERT INTO subscriptions (id, user_id, plan_id, status, started_at, expires_at, created_at)
+     VALUES (?, ?, ?, 'active', ?, ?, ?)`,
+    subId,
+    userId,
+    fresh.plan_id,
+    start.toISOString(),
+    expires.toISOString(),
+    nowIso(),
+  );
+  run('UPDATE payments SET user_id = ?, subscription_id = ? WHERE id = ?', userId, subId, fresh.id);
+  await Promise.allSettled([
+    sync.syncUser(userId),
+    sync.syncSubscription(subId),
+    sync.syncPayment(fresh.id),
+  ]);
+  return { userId, subscriptionId: subId };
+}
+
 async function confirmPayment(paymentId, source = 'admin', payer = {}) {
   const payment = get('SELECT * FROM payments WHERE id = ?', paymentId);
   if (!payment) throw Object.assign(new Error('Pagamento não encontrado.'), { status: 404 });
@@ -231,6 +266,15 @@ async function confirmPayment(paymentId, source = 'admin', payer = {}) {
     const payerName = String(payer?.name || '').trim().slice(0, 60);
     if (payerName && !fresh.payer_name) {
       run('UPDATE payments SET payer_name = ? WHERE id = ?', payerName, fresh.id);
+    }
+    // Nome do pagador do Pix também preenche a conta quando o nome dela ainda
+    // é o genérico do checkout sem cadastro (nunca sobrescreve nome escolhido).
+    if (payerName) {
+      const owner = get('SELECT name FROM users WHERE id = ?', userId);
+      if (owner && (!owner.name || owner.name === 'Assinante VIP')) {
+        run('UPDATE users SET name = ? WHERE id = ?', payerName, userId);
+        sync.syncUser(userId).catch(() => {});
+      }
     }
 
     const current = get(
@@ -356,6 +400,7 @@ module.exports = {
   getPaymentByTxid,
   getPaymentByTxidAsync,
   confirmPayment,
+  repairPaidPayment,
   refreshPaymentFromEfi,
   expireStalePayments,
   paymentSummary,

@@ -68,8 +68,113 @@
     } catch (error) {
       $('#planError').textContent = error.message;
     }
+    try {
+      const site = await api('/api/site');
+      payeeCode = site.payeeCode || '';
+    } catch {}
     render();
   }
+
+  // Forma de pagamento: Pix ou cartão de crédito.
+  let payeeCode = '';
+  // Máscaras ao digitar (CPF, telefone, cartão, validade).
+  const onlyDigits = (v) => String(v || '').replace(/\D/g, '');
+  const masks = {
+    cardCpf: (v) => onlyDigits(v).slice(0, 11)
+      .replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'),
+    cardPhone: (v) => {
+      const d = onlyDigits(v).slice(0, 11);
+      if (d.length <= 10) return d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{4})(\d)/, '$1-$2');
+      return d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2');
+    },
+    cardNumber: (v) => onlyDigits(v).slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 '),
+    cardExp: (v) => {
+      const d = onlyDigits(v).slice(0, 6);
+      return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+    },
+    cardCvv: (v) => onlyDigits(v).slice(0, 4),
+  };
+  for (const [id, mask] of Object.entries(masks)) {
+    const input = document.getElementById(id);
+    if (!input) continue;
+    input.addEventListener('input', () => {
+      const pos = input.selectionStart === input.value.length;
+      input.value = mask(input.value);
+      if (pos) input.setSelectionRange(input.value.length, input.value.length);
+    });
+  }
+  for (const btn of $$('[data-paytab]')) {
+    btn.addEventListener('click', () => {
+      $$('[data-paytab]').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-selected', String(b === btn));
+      });
+      $('#pixPayBox').classList.toggle('hidden', btn.dataset.paytab !== 'pix');
+      $('#cardForm').classList.toggle('hidden', btn.dataset.paytab !== 'card');
+    });
+  }
+
+  $('#cardForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!selected) return;
+    if (!$('#age').checked) {
+      toast('Confirma que você tem 18 anos ou mais para pagar.', 'error');
+      return;
+    }
+    if (!window.EfiPay) {
+      toast('A segurança do cartão não carregou. Recarrega a página.', 'error');
+      return;
+    }
+    const numero = $('#cardNumber').value.replace(/\D/g, '');
+    const cpf = $('#cardCpf').value.replace(/\D/g, '');
+    const exp = ($('#cardExp').value.match(/(\d{2})\D*(\d{2,4})/) || []);
+    const mes = exp[1] || '';
+    let ano = exp[2] || '';
+    if (ano.length === 2) ano = '20' + ano;
+    if (!payeeCode) {
+      toast('Pagamento com cartão indisponível agora.', 'error');
+      return;
+    }
+    const btn = $('#cardPayBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span> Processando...';
+    try {
+      const brand = await EfiPay.CreditCard.setCardNumber(numero).verifyCardBrand();
+      const tok = await EfiPay.CreditCard
+        .setAccount(payeeCode)
+        .setEnvironment('production')
+        .setCreditCardData({
+          brand,
+          number: numero,
+          cvv: $('#cardCvv').value.trim(),
+          expirationMonth: mes,
+          expirationYear: ano,
+          holderName: $('#cardHolder').value.trim(),
+          holderDocument: cpf,
+          reuse: true,
+        })
+        .getPaymentToken();
+      await api('/api/checkout-card', {
+        method: 'POST',
+        body: {
+          planId: selected,
+          ageConfirmed: true,
+          name: $('#cardName').value.trim(),
+          email: $('#cardEmail').value.trim(),
+          cpf,
+          phone: $('#cardPhone').value.replace(/\D/g, ''),
+          birth: $('#cardBirth').value,
+          paymentToken: tok.payment_token,
+        },
+      });
+      toast('Pagamento aprovado! Bem-vindo ao VIP.', 'ok');
+      location.href = '/vip';
+    } catch (error) {
+      toast(error.error_description || error.message || 'Cartão recusado.', 'error');
+      btn.disabled = false;
+      btn.textContent = 'Pagar com cartão';
+    }
+  });
 
   $('#checkoutBtn').addEventListener('click', async () => {
     if (!selected) return;
@@ -83,7 +188,7 @@
     try {
       const data = await api('/api/checkout', {
         method: 'POST',
-        body: { planId: selected, ageConfirmed: true },
+        body: { planId: selected, ageConfirmed: true, name: ($('#payerName')?.value || '').trim() },
       });
       try {
         localStorage.setItem('hv_last_txid', data.payment.txid);

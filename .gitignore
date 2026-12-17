@@ -8,3 +8,5 @@ storage/
 
 shots/
 .playwright-mcp/
+.vercel
+.env*

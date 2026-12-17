@@ -7,7 +7,7 @@ const http = require('node:http');
 const express = require('express');
 const config = require('./config');
 require('./db');
-const { attachUser, createSession, setSessionCookie } = require('./auth');
+const { attachUser, createSession, setSessionCookie, isVip } = require('./auth');
 const apiRouter = require('./api');
 const { router: adminRouter } = require('./admin');
 const { setupChat } = require('./chat');
@@ -28,6 +28,21 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
+// Origem do R2 liberada no CSP: a mídia é entregue por URL assinada direto do
+// bucket, fora da Vercel (menos Fast Origin Transfer). A URL assinada usa o
+// host estilo virtual (bucket.conta.r2...), então libera as duas formas.
+const r2Origin = process.env.R2_ENDPOINT
+  ? new URL(process.env.R2_ENDPOINT).origin
+  : process.env.R2_ACCOUNT_ID
+    ? `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
+    : '';
+const r2BucketOrigin =
+  r2Origin && process.env.R2_BUCKET ? `https://${process.env.R2_BUCKET}.${new URL(r2Origin).host}` : '';
+const r2Src = [...new Set([r2Origin, r2BucketOrigin].filter(Boolean))].join(' ');
+// Tokenização de cartão da Efí (biblioteca roda no navegador): tokenizador +
+// fingerprint de antifraude.
+const efiCardSrc = 'https://tokenizer.sejaefi.com.br https://device.clearsale.com.br https://web.fpcs-monitor.com.br';
+
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
@@ -40,12 +55,12 @@ app.use((req, res, next) => {
     'Content-Security-Policy',
     [
       "default-src 'self'",
-      "script-src 'self'",
+      "script-src 'self' " + efiCardSrc,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
-      "media-src 'self' blob:",
+      `img-src 'self' data: blob:${r2Src ? ` ${r2Src}` : ''}`,
+      `media-src 'self' blob:${r2Src ? ` ${r2Src}` : ''}`,
       "font-src 'self' data:",
-      "connect-src 'self' ws: wss:",
+      `connect-src 'self' ws: wss: ${efiCardSrc} https://cobrancas.api.efipay.com.br https://cobrancas-h.api.efipay.com.br`,
       "frame-ancestors 'self'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -175,6 +190,11 @@ app.get(Object.keys(pages), async (req, res, next) => {
   // Admin nunca cai na área do assinante (use ?as_user=1 para pré-visualizar).
   if (protectedPage && req.user && req.user.role === 'admin' && req.query.as_user !== '1') {
     return res.redirect('/admin');
+  }
+  // /vip é exclusivo de assinante com acesso válido: logado sem assinatura
+  // volta pro checkout (antes via só a casca da página).
+  if (req.path === '/vip' && req.user && req.user.role !== 'admin' && !isVip(req.user)) {
+    return res.redirect('/assinar');
   }
   const file = pages[req.path];
   if (!file) return next();

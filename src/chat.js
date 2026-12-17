@@ -1,7 +1,7 @@
 'use strict';
 
 const { WebSocketServer } = require('ws');
-const { get, run, uid, nowIso } = require('./db');
+const { get, all, run, uid, nowIso } = require('./db');
 const { parseCookies, userFromSession, COOKIE } = require('./auth');
 const sync = require('./supabase-sync');
 const config = require('./config');
@@ -204,11 +204,16 @@ function setupChat(server) {
       if (data.type === 'read') {
         if (isAdmin) {
           const targetId = String(data.userId || '');
+          const unreadIds = all(
+            "SELECT id FROM messages WHERE user_id = ? AND sender = 'user' AND read_at IS NULL",
+            targetId,
+          ).map((r) => r.id);
           run(
             "UPDATE messages SET read_at = ? WHERE user_id = ? AND sender = 'user' AND read_at IS NULL",
             nowIso(),
             targetId,
           );
+          for (const id of unreadIds) sync.syncMessage(id).catch(() => {});
           deliverToUser(targetId, { type: 'read', by: 'admin' });
         } else {
           run(

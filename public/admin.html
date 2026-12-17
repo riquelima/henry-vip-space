@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
   <link rel="stylesheet" href="/assets/app.css">
 </head>
-<body>
+<body class="admin-body">
   <div class="shell">
     <!-- ============================================================ login -->
     <div id="adminLogin" class="auth-page">
@@ -79,13 +79,14 @@
       <!-- ------------------------------------------------------- início -->
       <section class="admin-view" data-panel="home">
         <div class="section-head" style="margin-bottom:12px"><h2>Visão geral</h2><button class="btn xs ghost" id="refreshHome">Atualizar</button></div>
-        <div class="stat-grid">
-          <div class="stat"><div class="stat-label">Assinantes ativos</div><div class="stat-value" id="statSubs">—</div><div class="stat-sub">acesso VIP válido</div></div>
+        <div class="stat-grid stat-scroll">
+          <div class="stat"><div class="stat-label">Assinantes</div><div class="stat-value" id="statSubs">—</div><div class="stat-sub" id="statSubsSub">acesso VIP válido</div></div>
           <div class="stat"><div class="stat-label">Receita total</div><div class="stat-value" id="statRevenue" style="font-size:22px">—</div><div class="stat-sub" id="statRevenue30">— nos últimos 30 dias</div></div>
           <div class="stat"><div class="stat-label">Contas</div><div class="stat-value" id="statUsers">—</div><div class="stat-sub">usuários cadastrados</div></div>
           <div class="stat"><div class="stat-label">Mídia postada</div><div class="stat-value" id="statMedia">—</div><div class="stat-sub">fotos e vídeos</div></div>
           <div class="stat"><div class="stat-label">Pix pendentes</div><div class="stat-value" id="statPending">—</div><div class="stat-sub">aguardando pagamento</div></div>
           <div class="stat"><div class="stat-label">Mensagens</div><div class="stat-value" id="statUnread">—</div><div class="stat-sub">não lidas no chat</div></div>
+          <div class="stat"><div class="stat-label">Vencem em 7 dias</div><div class="stat-value" id="expiringSoon">0</div><div class="stat-sub">renovações próximas</div></div>
         </div>
 
         <div class="stat-grid" style="margin-top:12px;grid-template-columns:1fr">
@@ -96,14 +97,6 @@
           <div class="stat">
             <div class="between"><div class="stat-label">Novos assinantes · 14 dias</div><div class="tiny muted" id="chartUsersSum">—</div></div>
             <div class="mini-bars" id="chartUsers"></div>
-          </div>
-          <div class="stat">
-            <div class="between"><div class="stat-label">Online agora</div><span class="badge green" id="onlineNow">0</span></div>
-            <div class="tiny muted">usuários conectados no app/chat</div>
-          </div>
-          <div class="stat">
-            <div class="between"><div class="stat-label">Vencem em 7 dias</div><span class="badge" id="expiringSoon">0</span></div>
-            <div class="tiny muted">renovações próximas</div>
           </div>
         </div>
 
@@ -156,14 +149,25 @@
       <!-- ---------------------------------------------------- assinantes -->
       <section class="admin-view hidden" data-panel="subs">
         <div class="section-head" style="margin-bottom:12px"><h2>Assinantes</h2></div>
-        <div class="row" style="margin-bottom:12px">
-          <input class="input" id="userSearch" placeholder="Buscar por nome ou e-mail" style="min-height:46px">
-          <button class="btn sm" id="userSearchBtn">Buscar</button>
+        <div class="stat-grid stat-scroll" style="margin-bottom:12px">
+          <div class="stat"><div class="stat-label">Ativos</div><div class="stat-value" id="userStatActive">—</div><div class="stat-sub">acesso válido</div></div>
+          <div class="stat"><div class="stat-label">Expirados</div><div class="stat-value" id="userStatExpired">—</div><div class="stat-sub">sem acesso agora</div></div>
+          <div class="stat"><div class="stat-label">Online agora</div><div class="stat-value" id="userStatOnline">—</div><div class="stat-sub">no app ou chat</div></div>
         </div>
-        <div class="admin-list" id="usersList"><div class="skeleton" style="height:64px"></div></div>
+        <div class="seg-tabs" role="tablist" aria-label="Assinantes e pagamentos">
+          <button class="seg-tab active" data-subtab="users" role="tab" aria-selected="true">Assinantes</button>
+          <button class="seg-tab" data-subtab="payments" role="tab" aria-selected="false">Pagamentos Pix</button>
+        </div>
 
-        <div class="section" style="padding-top:28px">
-          <div class="section-head" style="margin-bottom:10px"><h2 style="font-size:20px">Pagamentos Pix</h2></div>
+        <div id="subsUsersView">
+          <div class="row" style="margin-bottom:12px">
+            <input class="input" id="userSearch" placeholder="Buscar por nome ou e-mail" style="min-height:46px">
+            <button class="btn sm" id="userSearchBtn">Buscar</button>
+          </div>
+          <div class="admin-list" id="usersList"><div class="skeleton" style="height:64px"></div></div>
+        </div>
+
+        <div id="subsPaymentsView" class="hidden">
           <div class="admin-list" id="paymentsList"><div class="skeleton" style="height:64px"></div></div>
         </div>
       </section>
@@ -245,16 +249,6 @@
           <div class="field"><label for="pixBank">Banco / conta</label><input class="input" id="pixBank" placeholder="FBAN"></div>
           <button class="btn block" type="submit">Salvar dados do Pix</button>
         </form>
-
-        <div class="section" style="padding-top:22px">
-          <div class="section-head" style="margin-bottom:10px"><h2 style="font-size:20px">Webhook (confirmação automática)</h2></div>
-          <div class="card flat">
-            <div class="kv"><span>URL</span><strong id="webhookUrl" style="word-break:break-all;text-align:right;font-size:11px">—</strong></div>
-            <div class="kv"><span>Segredo</span><strong id="webhookSecret" style="font-size:11px">—</strong></div>
-            <button class="btn xs ghost" id="copyWebhook" style="margin-top:12px">Copiar dados do webhook</button>
-            <p class="hint" style="margin-top:10px">Na Efí, registre esta URL com <code>npm run efi:setup</code> (precisa de HTTPS público). O sistema relê a cobrança na Efí antes de liberar. Sem API, confirme o Pix manualmente em Assinantes.</p>
-          </div>
-        </div>
 
         <div class="section" style="padding-top:22px">
           <div class="section-head" style="margin-bottom:10px"><h2 style="font-size:20px">Planos</h2></div>

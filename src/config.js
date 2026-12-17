@@ -56,6 +56,15 @@ const config = {
   publicDir: path.join(ROOT, 'public'),
 };
 
+// Em produção (Vercel) não aceita segredo padrão do código: sem as variáveis
+// reais no ambiente, falha na hora de subir em vez de usar valor conhecido.
+if (onVercel) {
+  const missing = ['SESSION_SECRET', 'MEDIA_SECRET', 'ADMIN_PASSWORD'].filter((k) => !process.env[k]);
+  if (missing.length) {
+    throw new Error(`Segredos ausentes no ambiente de produção: ${missing.join(', ')}`);
+  }
+}
+
 for (const dir of [config.dataDir, config.storageDir, config.mediaDir, config.posterDir, config.tmpDir]) {
   fs.mkdirSync(dir, { recursive: true });
 }

@@ -5,7 +5,8 @@
 
   const params = new URLSearchParams(location.search);
   const rawNext = params.get('next') || '';
-  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '';
+  // Só caminho interno: rejeita "//host" e "/\host" (navegador trata \ como /).
+  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.startsWith('/\\') ? rawNext : '';
 
   const switchLink = $('#switchLink');
   if (switchLink && next) switchLink.href += `?next=${encodeURIComponent(next)}`;

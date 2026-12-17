@@ -137,7 +137,8 @@ function createEfiClient(config, options = {}) {
       parsed = null;
     }
     if (res.status < 200 || res.status >= 300 || !parsed?.access_token) {
-      throw new Error(`Efí oauth falhou (${res.status})`);
+      const detail = parsed?.error_description || parsed?.error || String(res.body || '').slice(0, 200);
+      throw new Error(`Efí oauth falhou (${res.status})${detail ? `: ${detail}` : ''}`);
     }
     tokenCache = {
       token: parsed.access_token,
@@ -207,6 +208,31 @@ function createEfiClient(config, options = {}) {
       return request('GET', `/v2/cob/${encodeURIComponent(txid)}`);
     },
 
+    // GET /v2/cob?inicio=&fim= — lista as cobranças da conta (janela máx. 30 dias).
+    async listCharges({ inicio, fim, pagina = 1, itensPorPagina = 100 } = {}) {
+      const qs = new URLSearchParams();
+      if (inicio) qs.set('inicio', inicio);
+      if (fim) qs.set('fim', fim);
+      qs.set('paginacao.paginaAtual', String(pagina));
+      qs.set('paginacao.itensPorPagina', String(itensPorPagina));
+      return request('GET', `/v2/cob?${qs.toString()}`);
+    },
+
+    // GET /v2/pix?inicio=&fim= — lista os Pix efetivamente recebidos.
+    async listReceivedPix({ inicio, fim, pagina = 1, itensPorPagina = 100 } = {}) {
+      const qs = new URLSearchParams();
+      if (inicio) qs.set('inicio', inicio);
+      if (fim) qs.set('fim', fim);
+      qs.set('paginacao.paginaAtual', String(pagina));
+      qs.set('paginacao.itensPorPagina', String(itensPorPagina));
+      return request('GET', `/v2/pix?${qs.toString()}`);
+    },
+
+    // GET /v2/pix/:e2eId — detalhe de um Pix recebido.
+    async getReceivedPix(e2eId) {
+      return request('GET', `/v2/pix/${encodeURIComponent(e2eId)}`);
+    },
+
     // PUT /v2/webhook/:chave — registra a URL de webhook na Efí.
     async configWebhook({ url = config.webhookUrl, chave = config.pixKey, skipMtls = config.webhookSkipMtls } = {}) {
       return request(
@@ -274,6 +300,7 @@ module.exports = {
   isEfiConfigured,
   createEfiClient,
   getEfiClient,
+  tlsOptions,
   verifySecret,
   extractPixEvents,
   paidChargeInfo,

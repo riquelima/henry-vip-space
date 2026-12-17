@@ -51,8 +51,35 @@
           <input type="checkbox" id="age">
           <span>Confirmo que tenho <strong>18 anos ou mais</strong>.</span>
         </label>
-        <button class="btn block" id="checkoutBtn" style="margin-top:14px" disabled>Gerar Pix</button>
-        <p class="tiny muted center" style="margin-top:10px"><span data-icon-pix></span> O QR Code será gerado na próxima tela.</p>
+
+        <div class="seg-tabs" style="margin-top:14px" role="tablist" aria-label="Forma de pagamento">
+          <button class="seg-tab active" data-paytab="pix" role="tab" aria-selected="true">Pix</button>
+          <button class="seg-tab" data-paytab="card" role="tab" aria-selected="false">Cartão de crédito</button>
+        </div>
+
+        <div id="pixPayBox">
+          <div class="field" style="margin-top:16px"><label for="payerName">Seu nome</label><input class="input" id="payerName" maxlength="60" placeholder="Pra aparecer na sua conta" autocomplete="name"></div>
+          <button class="btn block" id="checkoutBtn" style="margin-top:14px" disabled>Gerar Pix</button>
+          <p class="tiny muted center" style="margin-top:10px"><span data-icon-pix></span> O QR Code será gerado na próxima tela.</p>
+        </div>
+
+        <form id="cardForm" class="hidden" style="margin-top:14px" novalidate>
+          <div class="field"><label for="cardName">Nome completo</label><input class="input" id="cardName" maxlength="60" autocomplete="name"></div>
+          <div class="field" style="margin-top:8px"><label for="cardEmail">E-mail</label><input class="input" id="cardEmail" type="email" maxlength="90" autocomplete="email"></div>
+          <div class="row" style="gap:8px;margin-top:8px">
+            <div class="field" style="flex:1"><label for="cardCpf">CPF</label><input class="input" id="cardCpf" inputmode="numeric" maxlength="14" autocomplete="off"></div>
+            <div class="field" style="flex:1"><label for="cardPhone">Telefone</label><input class="input" id="cardPhone" inputmode="tel" maxlength="15" autocomplete="tel"></div>
+          </div>
+          <div class="field" style="margin-top:8px"><label for="cardBirth">Nascimento</label><input class="input" id="cardBirth" type="date"></div>
+          <div class="field" style="margin-top:8px"><label for="cardNumber">Número do cartão</label><input class="input" id="cardNumber" inputmode="numeric" maxlength="23" autocomplete="cc-number"></div>
+          <div class="field" style="margin-top:8px"><label for="cardHolder">Nome impresso no cartão</label><input class="input" id="cardHolder" maxlength="60" autocomplete="cc-name"></div>
+          <div class="row" style="gap:8px;margin-top:8px">
+            <div class="field" style="flex:1"><label for="cardExp">Validade</label><input class="input" id="cardExp" placeholder="MM/AAAA" inputmode="numeric" maxlength="7" autocomplete="cc-exp"></div>
+            <div class="field" style="flex:1"><label for="cardCvv">CVV</label><input class="input" id="cardCvv" inputmode="numeric" maxlength="4" autocomplete="cc-csc"></div>
+          </div>
+          <button class="btn block" id="cardPayBtn" type="submit" style="margin-top:14px">Pagar com cartão</button>
+          <p class="tiny muted center card-note" style="margin-top:10px">O cartão é processado pela Efí - os dados não passam por este site.</p>
+        </form>
       </div>
 
       <section class="section">
@@ -74,6 +101,7 @@
   </div>
 
   <script src="/vendor/gsap/gsap.min.js" defer></script>
+  <script src="/assets/payment-token-efi-umd.min.js" defer></script>
   <script src="/assets/common.js" defer></script>
   <script src="/assets/assinar.js" defer></script>
 </body>

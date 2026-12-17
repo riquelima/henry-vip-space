@@ -354,6 +354,13 @@ ul { margin: 0; padding: 0; list-style: none; }
   box-shadow: 0 0 0 4px rgba(221, 184, 255, 0.07);
 }
 .input::placeholder, .textarea::placeholder { color: var(--muted-2); }
+/* iOS/PWA: o input de data tem largura nativa própria e vazava da tela. */
+input[type="date"].input {
+  display: block;
+  width: 100%; min-width: 0; max-width: 100%;
+  -webkit-appearance: none; appearance: none;
+  text-align: left;
+}
 .select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 20px) 24px, calc(100% - 15px) 24px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
 .form-grid { display: grid; gap: 14px; }
 .check { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--muted); line-height: 1.45; position: relative; z-index: 2; }
@@ -1183,29 +1190,83 @@ body:has(.bottom-nav) .update-banner { bottom: calc(var(--nav-h) + 122px + var(-
   border-bottom: 1px solid var(--line);
 }
 .admin-top { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px 10px; }
-.admin-sticky .admin-tabs { background: #0d0a15; }
+.admin-sticky .admin-tabs { background: transparent; }
+/* Menu fixo embaixo, estilo app/PWA: sempre no mesmo lugar, sem rolar junto. */
 .admin-tabs {
-  display: flex; gap: 6px; overflow-x: auto; padding: 4px 20px 14px;
-  scrollbar-width: none; position: sticky; top: 0; z-index: 40;
-  background: rgba(7, 6, 9, 0.92); backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
+  position: fixed; bottom: 0; z-index: 80;
+  left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 448px;
+  display: flex; gap: 2px; overflow-x: auto;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  scrollbar-width: none;
+  background: rgba(9, 6, 16, 0.94);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line);
 }
 .admin-tabs::-webkit-scrollbar { display: none; }
 .admin-tab {
-  flex: none; height: 36px; padding: 0 14px; border-radius: 999px;
-  border: 1px solid var(--line); background: transparent; color: var(--muted);
-  font-size: 12px; font-weight: 600; white-space: nowrap;
+  flex: 1 0 auto; min-width: 50px; height: auto;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 7px 4px 6px;
+  border: 0; border-radius: 12px; background: transparent; color: var(--muted);
+  font-size: 9.5px; font-weight: 650; letter-spacing: 0.02em; white-space: nowrap;
 }
-.admin-tab.active { background: rgba(221, 184, 255, 0.12); border-color: var(--line-gold); color: var(--gold); }
-.admin-tab .fa-solid, .admin-tab .fa-regular, .admin-tab .fa-brands { font-size: 12px; margin-right: 6px; }
+.admin-tab.active { background: transparent; border-color: transparent; color: var(--gold); }
+.admin-tab.active .fa-solid, .admin-tab.active .fa-regular { filter: drop-shadow(0 0 10px rgba(233, 195, 73, 0.45)); }
+.admin-tab .fa-solid, .admin-tab .fa-regular, .admin-tab .fa-brands { font-size: 16px; margin: 0; }
+.admin-tab:active { transform: scale(0.94); }
+
+/* Planos do admin: linha horizontal arrastável (um card por vez no mobile). */
+#plansEditor {
+  display: flex; flex-wrap: nowrap; align-items: stretch; gap: 10px;
+  overflow-x: auto; scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; padding-bottom: 2px;
+  cursor: grab;
+}
+#plansEditor:active { cursor: grabbing; }
+#plansEditor::-webkit-scrollbar { display: none; }
+#plansEditor > .card { flex: 0 0 86%; scroll-snap-align: center; margin: 0; }
+
+/* Modo app: sem zoom, sem balançar, sem selecionar como página comum. */
+body.admin-body {
+  overscroll-behavior-y: none;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+body.admin-body input, body.admin-body textarea { -webkit-user-select: text; user-select: text; }
 .admin-view { padding: 18px 20px calc(var(--nav-h) + 40px + var(--safe-bottom)); }
 .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* Linha horizontal arrastável (cards de assinantes): cabe o segundo e
+   aparece um pedaço do terceiro, indicando que dá pra passar pro lado. */
+.stat-grid.stat-scroll {
+  display: flex; flex-wrap: nowrap; gap: 8px;
+  overflow-x: auto; scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; padding-bottom: 2px;
+  cursor: grab;
+}
+.stat-grid.stat-scroll:active { cursor: grabbing; }
+.stat-grid.stat-scroll::-webkit-scrollbar { display: none; }
+.stat-grid.stat-scroll > .stat { flex: 0 0 44%; scroll-snap-align: start; }
+/* Abas internas do painel (ex.: Assinantes <-> Pagamentos Pix). */
+.seg-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.seg-tab {
+  flex: 1; height: 38px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: transparent; color: var(--muted);
+  font-size: 12px; font-weight: 650; white-space: nowrap;
+}
+.seg-tab.active { background: rgba(221, 184, 255, 0.12); border-color: var(--line-gold); color: var(--gold); }
+/* Nota do cartão numa linha só (fonte menor em tela estreita). */
+.card-note { white-space: nowrap; font-size: clamp(8px, 2.4vw, 10px); }
 .stat { padding: 15px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(160deg, rgba(25, 21, 31, 0.9), rgba(13, 11, 17, 0.9)); }
 .stat .stat-label { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-2); font-weight: 650; }
 .stat .stat-value { font-family: var(--serif); font-size: 27px; line-height: 1.1; margin-top: 6px; }
 .stat .stat-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
-.admin-list { display: grid; gap: 8px; }
-.admin-item { display: flex; gap: 10px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.02); }
+.admin-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.admin-item { display: flex; gap: 10px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.02); min-width: 0; }
 .admin-item .ai-body { flex: 1; min-width: 0; }
 .admin-item .ai-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .admin-item .ai-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1215,6 +1276,51 @@ body:has(.bottom-nav) .update-banner { bottom: calc(var(--nav-h) + 122px + var(-
    mobile — empilha para nunca vazar do card. */
 #usersList .admin-item .actions { flex-direction: column; align-items: stretch; }
 #usersList .admin-item .actions .btn { width: 86px; justify-content: center; }
+/* Excluir discreto no canto superior esquerdo: some no visual até passar o dedo
+   (evita esbarrar sem querer no botão). */
+#usersList .delete-user {
+  flex: none; align-self: flex-start;
+  width: 26px; height: 26px; padding: 0;
+  display: grid; place-items: center;
+  background: transparent; border: 0; border-radius: 8px;
+  color: var(--muted); font-size: 11px;
+  opacity: 0.3;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+#usersList .delete-user:hover, #usersList .delete-user:focus-visible { opacity: 1; color: var(--rose); }
+/* Código de acesso ao app (txid do último Pix pago): uma linha só, no lugar
+   do e-mail, com botão discreto de copiar. */
+#usersList .admin-item { flex-wrap: wrap; row-gap: 4px; }
+#usersList .sub-email {
+  flex: 0 0 100%;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 0;
+  font-size: 10px; line-height: 1.3; letter-spacing: 0;
+  text-align: center;
+}
+#usersList .access-code {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#usersList .copy-code {
+  flex: none; width: 22px; height: 22px; padding: 0;
+  display: grid; place-items: center;
+  border: 0; border-radius: 6px; background: transparent;
+  color: var(--muted); font-size: 11px; opacity: 0.45;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+#usersList .copy-code:hover, #usersList .copy-code:focus-visible { opacity: 1; color: var(--gold); }
+/* Dados do assinante: plano, validade e valor pago em colunas curtas. */
+#usersList .sub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; margin-top: 7px; }
+#usersList .sub-cell { display: flex; flex-direction: column; min-width: 0; }
+#usersList .sub-cell em {
+  font-style: normal; font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted-2); font-weight: 650;
+}
+#usersList .sub-cell b {
+  font-size: 11.5px; font-weight: 650; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { height: 26px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 10px; font-weight: 600; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); color: var(--muted); }
 .chip.gold { color: var(--gold); border-color: var(--line-gold); background: rgba(221, 184, 255, 0.08); }

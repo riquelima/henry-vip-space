@@ -28,6 +28,8 @@ const {
 const pix = require('./pix');
 const push = require('./push');
 const sync = require('./supabase-sync');
+const storage = require('./storage');
+const card = require('./card');
 const config = require('./config');
 
 const router = express.Router();
@@ -105,6 +107,9 @@ router.get('/site', (req, res) => {
     tagline: getSetting('site_tagline', ''),
     vipBanner: getSetting('vip_banner', ''),
     chatGreeting: getSetting('chat_greeting', ''),
+    // Identificador de conta usado pela tokenização de cartão no navegador
+    // (não é segredo: a biblioteca da Efí expõe isso ao cliente mesmo).
+    payeeCode: process.env.EFI_CHARGES_PAYEE_CODE || '',
   });
 });
 
@@ -307,6 +312,56 @@ router.post('/auth/access', async (req, res) => {
   });
 });
 
+// ------------------------------------------------------------------ cartão
+// Checkout por cartão: o navegador gera o payment_token (a Efí Criptografa os
+// dados do cartão), aqui só cobramos e liberamos a conta.
+router.post('/checkout-card', async (req, res) => {
+  const planId = String(req.body?.planId || '');
+  const plan = get('SELECT * FROM plans WHERE id = ? AND active = 1', planId);
+  if (!plan) return bad(res, 'Plano indisponível.');
+  if (req.body?.ageConfirmed !== true) return bad(res, 'Confirme que você tem 18 anos ou mais.');
+  if (!card.isChargesConfigured()) {
+    return bad(res, 'Pagamento com cartão indisponível no momento.', 503);
+  }
+  const customer = card.customerFrom(req.body);
+  if (!card.validCustomer(customer)) {
+    return bad(res, 'Preencha nome, e-mail, CPF, telefone e data de nascimento.');
+  }
+  const paymentToken = String(req.body?.paymentToken || '').trim();
+  if (!paymentToken) return bad(res, 'Dados do cartão ausentes.');
+  const ip = req.ip || 'unknown';
+  if (!rateLimit(`card:${ip}`, 8, 10 * 60_000)) {
+    return bad(res, 'Muitas tentativas. Aguarde alguns minutos.', 429);
+  }
+  const user = card.ensureCustomerAccount(customer, req, res);
+  const token = createSession(user.id);
+  await sync.syncSession(token).catch(() => {});
+  setSessionCookie(res, token);
+  try {
+    const out = await card.createCardPayment({ plan, customer, paymentToken, user });
+    res.status(201).json({
+      payment: { id: out.paymentId, txid: out.txid, status: out.providerStatus },
+      plan: { id: plan.id, name: plan.name },
+    });
+  } catch (error) {
+    return bad(res, error.message || 'Não foi possível cobrar o cartão.', error.status >= 400 ? error.status : 502);
+  }
+});
+
+// Notificação da Efí (API Cobranças): sem segredo próprio - o token opaco é
+// conferido na consulta à Efí. Responde 200 sempre para parar de reenviar.
+router.post('/efi/notification', async (req, res) => {
+  const notificationToken = String(req.body?.notification || req.query?.token || '').trim();
+  if (!notificationToken) return res.json({ ok: true, ignored: true });
+  try {
+    const out = await card.handleNotification(notificationToken);
+    res.json(out);
+  } catch (error) {
+    console.error('[efi:notification]', error.message);
+    res.status(200).json({ ok: false, error: 'processing' });
+  }
+});
+
 // ------------------------------------------------------------------ media
 router.get('/gallery', (req, res) => {
   // Vitrine pública: mídias públicas + prévias curtas de conteúdo VIP.
@@ -336,14 +391,26 @@ router.get('/feed', requireAuth, (req, res) => {
   });
 });
 
-router.get('/media/:id/token', (req, res) => {
+router.get('/media/:id/token', async (req, res) => {
   const media = get('SELECT * FROM media WHERE id = ? AND status = ?', req.params.id, 'ready');
   if (!media) return bad(res, 'Conteúdo não encontrado.', 404);
   if (!canAccess(req.user, media)) {
     return bad(res, 'Assine o VIP para assistir.', 403);
   }
   const userId = req.user ? req.user.id : 'anon';
-  res.json({ url: fileUrl(media, userId), expiresIn: 3600, type: media.type });
+  // Com R2 configurado, entrega a URL assinada direto (o navegador busca no
+  // R2, sem passar pela function). Sem R2, mantém o link local assinado.
+  const signed = await storage.presignGet(storage.mediaKey(media), 6 * 3600).catch(() => null);
+  // Foto aberta no visualizador conta uma view (vídeo usa Range e não contava).
+  if (req.user && media.type === 'photo') {
+    run(
+      'INSERT INTO media_views (media_id, user_id, created_at) VALUES (?, ?, ?)',
+      media.id,
+      req.user.id,
+      nowIso(),
+    );
+  }
+  res.json({ url: signed || fileUrl(media, userId), expiresIn: signed ? 6 * 3600 : 3600, type: media.type });
 });
 
 router.get('/media/:id/poster', async (req, res) => {
@@ -394,6 +461,9 @@ router.post('/checkout', async (req, res) => {
   const plan = get('SELECT * FROM plans WHERE id = ? AND active = 1', planId);
   if (!plan) return bad(res, 'Plano indisponível.');
   if (req.body?.ageConfirmed !== true) return bad(res, 'Confirme que você tem 18 anos ou mais.');
+  // Nome informado no checkout: a Efí não devolve o nome do pagador no
+  // histórico, então é daqui (ou do webhook, na hora) que a conta ganha nome.
+  const payerName = String(req.body?.name || '').trim().slice(0, 60);
 
   const ip = req.ip || 'unknown';
   if (!rateLimit(`checkout:${ip}`, 10, 10 * 60_000)) {
@@ -412,6 +482,10 @@ router.post('/checkout', async (req, res) => {
       )
     : null;
   if (pending) {
+    if (payerName && !pending.payer_name) {
+      run('UPDATE payments SET payer_name = ? WHERE id = ?', payerName, pending.id);
+      sync.syncPayment(pending.id).catch(() => {});
+    }
     return res.json({
       payment: pix.paymentSummary(pending),
       qr: await pix.qrDataUrl(pending.pix_payload),
@@ -420,6 +494,10 @@ router.post('/checkout', async (req, res) => {
 
   try {
     const payment = await pix.createPayment(userId, planId);
+    if (payerName) {
+      run('UPDATE payments SET payer_name = ? WHERE id = ?', payerName, payment.id);
+      sync.syncPayment(payment.id).catch(() => {});
+    }
     res.status(201).json({
       payment: {
         id: payment.id,
