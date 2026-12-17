@@ -282,7 +282,8 @@ async function mirrorStats() {
 
 async function mirrorRecentPayments(limit) {
   const [payments, users, plans] = await Promise.all([
-    sync.fetchMirror('hv_payments', `select=*&order=created_at.desc&limit=${limit}`),
+    // Últimos Pix do painel: só pagos (pendente é ruído de checkout).
+    sync.fetchMirror('hv_payments', `status=eq.paid&select=*&order=created_at.desc&limit=${limit}`),
     sync.fetchMirror('hv_users', 'select=id,name,email&limit=1000'),
     sync.fetchMirror('hv_plans', 'select=id,name&limit=100'),
   ]);
@@ -367,6 +368,7 @@ router.get('/admin/stats', async (req, res) => {
   const recent = all(
     `SELECT p.*, u.name AS user_name, u.email AS user_email, pl.name AS plan_name
        FROM payments p LEFT JOIN users u ON u.id = p.user_id LEFT JOIN plans pl ON pl.id = p.plan_id
+      WHERE p.status = 'paid'
       ORDER BY p.created_at DESC LIMIT 8`,
   );
 

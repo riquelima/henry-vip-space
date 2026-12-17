@@ -185,7 +185,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .spacer { flex: 1; }
 
 /* --------------------------------------------------------------- brand */
-.brand { display: inline-flex; align-items: center; gap: 10px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; min-width: 44px; justify-content: center; }
 .brand-mark {
   width: 38px; height: 38px; border-radius: 12px;
   display: grid; place-items: center;
@@ -509,8 +509,8 @@ input[type="date"].input {
 .viral-fallback-icon { color: var(--gold); opacity: 0.85; }
 .viral-fallback-icon svg, .viral-fallback-icon .fa-solid { width: 52px; height: 52px; }
 .viral-arrow {
-  position: absolute; top: 50%; margin-top: -20px; z-index: 5;
-  width: 40px; height: 40px;
+  position: absolute; top: 50%; margin-top: -22px; z-index: 5;
+  width: 44px; height: 44px;
   background: transparent; border-color: transparent;
   color: rgba(246, 230, 255, 0.85);
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
@@ -677,6 +677,8 @@ input[type="date"].input {
 .footer { padding: 40px 0 24px; border-top: 1px solid var(--line); margin-top: 40px; display: grid; gap: 14px; }
 .footer .brand { opacity: 0.9; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--muted); }
+/* Alvo de toque confortável (44px) nos links pequenos do rodapé e afins. */
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; gap: 6px; }
 .footer .legal { font-size: 10px; line-height: 1.6; color: var(--muted-2); }
 .age-pill { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-gold); color: var(--gold); font-size: 10px; font-weight: 700; }
 
@@ -939,7 +941,7 @@ body:has(.bottom-nav) .update-banner { bottom: calc(var(--nav-h) + 122px + var(-
 .auth-form { display: grid; gap: 14px; }
 .auth-switch { text-align: center; font-size: 13px; color: var(--muted); margin-top: 20px; }
 .auth-switch a { color: var(--gold); font-weight: 600; }
-.back-link { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
+.back-link { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); min-height: 44px; }
 .back-link .fa-solid, .back-link .fa-regular { font-size: 15px; }
 .kv .fa-solid, .kv .fa-regular, .kv .fa-brands { font-size: 12px; }
 [data-icon-pix] .fa-brands { font-size: 13px; vertical-align: -1px; }
@@ -1254,7 +1256,7 @@ body.admin-body input, body.admin-body textarea { -webkit-user-select: text; use
 /* Abas internas do painel (ex.: Assinantes <-> Pagamentos Pix). */
 .seg-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
 .seg-tab {
-  flex: 1; height: 38px; padding: 0 12px; border-radius: 999px;
+  flex: 1; height: 44px; padding: 0 12px; border-radius: 999px;
   border: 1px solid var(--line); background: transparent; color: var(--muted);
   font-size: 12px; font-weight: 650; white-space: nowrap;
 }

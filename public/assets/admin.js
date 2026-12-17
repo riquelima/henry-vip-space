@@ -106,7 +106,6 @@
         : `${money(s.revenue30)} nos últimos 30 dias`;
       $('#statUsers').textContent = s.users;
       $('#statMedia').textContent = s.mediaCount;
-      $('#statPending').textContent = s.pendingPix;
       $('#statUnread').textContent = s.unread;
       if ($('#onlineNow')) $('#onlineNow').textContent = String(s.online || 0);
       if ($('#expiringSoon')) $('#expiringSoon').textContent = String(s.expiring || 0);
