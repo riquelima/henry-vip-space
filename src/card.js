@@ -90,10 +90,19 @@ function planItems(plan) {
   return [{ name: `Acesso VIP · ${plan.name}`, amount: 1, value: Number(plan.price_cents) }];
 }
 
+// custom_id na Efí só aceita letras, números, "_" e "-" (sem "|").
+const customIdFor = (userId, planId) => `${userId}_${planId}`.replace(/[^a-zA-Z0-9_-]/g, '');
+function parseCustomId(customId) {
+  const raw = String(customId || '');
+  const idx = raw.lastIndexOf('_plan_');
+  if (idx === -1) return { userId: '', planId: '' };
+  return { userId: raw.slice(0, idx), planId: raw.slice(idx + 1) };
+}
+
 // Cria a cobrança/assinatura no cartão. Retorna { paymentId, txid }.
 async function createCardPayment({ plan, customer, paymentToken, user }) {
   const client = getChargesClient();
-  const customId = `${user.id}|${plan.id}`;
+  const customId = customIdFor(user.id, plan.id);
   const metadata = { notification_url: notificationUrl(), custom_id: customId };
   const interval = planIntervalMonths(plan);
   const paymentId = uid('pay_');
@@ -161,7 +170,7 @@ async function handleNotification(notificationToken) {
       continue;
     }
     const customId = String(data.custom_id || '');
-    const [userId, planId] = customId.split('|');
+    const { userId, planId } = parseCustomId(customId);
     const plan = planId ? get('SELECT * FROM plans WHERE id = ?', planId) : null;
     const user = userId ? get('SELECT * FROM users WHERE id = ?', userId) : null;
     if (!plan || !user) {
@@ -212,6 +221,8 @@ async function handleNotification(notificationToken) {
 module.exports = {
   planIntervalMonths,
   ensureEfiPlan,
+  customIdFor,
+  parseCustomId,
   customerFrom,
   validCustomer,
   ensureCustomerAccount,
